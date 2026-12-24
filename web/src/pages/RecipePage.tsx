@@ -1,4 +1,5 @@
 import { Link, useParams } from 'react-router'
+import { ListToggle } from '../components/ListToggle'
 import { StatusScreen } from '../components/StatusScreen'
 import { VideoEmbed, VideoGone } from '../components/VideoEmbed'
 import { formatAmount, hostLabel } from '../lib/format'
@@ -56,6 +57,10 @@ export function RecipePage() {
       {!videoId && recipe.image_url && <img className="recipe__image" src={recipe.image_url} alt="" />}
 
       {recipe.description && <p className="recipe__description">{recipe.description}</p>}
+
+      <div className="recipe__actions">
+        <ListToggle recipeId={recipe.id} title={recipe.title} variant="button" />
+      </div>
 
       <section aria-labelledby="ingrediente">
         <h2 id="ingrediente">Ingrediente</h2>

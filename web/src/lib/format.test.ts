@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { foldForSearch, formatAmount, formatDecimal, formatFraction, hostLabel } from './format'
+import { foldForSearch, formatAmount, formatDecimal, formatFraction, formatListAmount, hostLabel } from './format'
 
 describe('formatDecimal', () => {
   it('uses the Romanian decimal comma and thousands point', () => {
@@ -54,5 +54,30 @@ describe('foldForSearch', () => {
 describe('hostLabel', () => {
   it('names a source by its site', () => {
     expect(hostLabel('https://www.downshiftology.com/recipes/x/')).toBe('downshiftology.com')
+  })
+})
+
+describe('formatListAmount', () => {
+  const units = new Map([
+    ['g', { code: 'g', singular: 'g', plural: 'g' }],
+    ['kg', { code: 'kg', singular: 'kg', plural: 'kg' }],
+    ['ml', { code: 'ml', singular: 'ml', plural: 'ml' }],
+    ['l', { code: 'l', singular: 'l', plural: 'l' }],
+    ['catel', { code: 'catel', singular: 'cățel', plural: 'căței' }],
+  ])
+
+  it('moves large weights and volumes up a unit', () => {
+    expect(formatListAmount(1500, 'g', units)).toBe('1,5 kg')
+    expect(formatListAmount(1000, 'ml', units)).toBe('1 l')
+    expect(formatListAmount(999, 'g', units)).toBe('999 g')
+  })
+
+  it('leaves counted units as they are', () => {
+    expect(formatListAmount(12, 'catel', units)).toBe('12 căței')
+    expect(formatListAmount(1, 'catel', units)).toBe('1 cățel')
+  })
+
+  it('falls back to the code for a unit it has no label for', () => {
+    expect(formatListAmount(2, 'cutie', units)).toBe('2 cutie')
   })
 })

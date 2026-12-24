@@ -4,7 +4,7 @@
 
 A private web app for one household of two: a recipe book, and a shared shopping list built from it. It is live at https://lilasi.eu. It is a personal tool, not a public product.
 
-The repo is in transition. What is live today is the legacy static site in the repo root. The new app in `web/` and `supabase/` runs locally and is not deployed yet. Read `docs/roadmap.md` for the current phase before assuming anything exists.
+The repo is in transition. The legacy static site in the repo root is still what the address shows. The new app in `web/` and `supabase/` is published next to it, under `/app/`, and is ahead of that locally. Read `docs/roadmap.md` for what is published before assuming anything exists.
 
 ## Project docs
 
@@ -38,6 +38,7 @@ How to keep them:
 | Path | What it is |
 |---|---|
 | `web/` | The app: React, TypeScript, Vite. Routes use the URL hash so it can be served from any sub-path. |
+| `web/public/sw.js` | The service worker that keeps the app's files on the phone. Plain JavaScript, copied into the build as it is. |
 | `supabase/migrations/` | The database schema and access rules. Create files with `npx supabase migration new <name>`, never by hand. |
 | `supabase/tests/` | pgTAP tests for access rules and unit conversions. |
 | `supabase/seeds/legacy.sql` | The 27 legacy recipes. Generated: edit `scripts/legacy/catalog.mjs` and rebuild. |
@@ -53,7 +54,7 @@ Run from the repo root unless a line says otherwise. Docker must be running for 
 
 ```bash
 npm install && npm install --prefix web   # once
-npm run db:start                          # local Supabase (API on 55321, Postgres on 55322)
+npm run db:start                          # local Supabase with live sync (API on 55321, Postgres on 55322)
 npm run dev:setup                         # local test account + web/.env.local
 npm run dev --prefix web                  # the app at http://localhost:5173
 npm run db:test                           # database tests
@@ -68,9 +69,13 @@ Notes that save time:
 
 - The Supabase CLI is version 3. It uses `--remote` for the hosted project (never `--local` or `--linked`) and refuses hosted changes until they are approved with `--yes`. Run `npx supabase skill display` for its own guide before a command you have not used here.
 - The hosted project is linked on this machine, so `--remote` alone targets it. The link lives in the git-ignored `supabase/.temp/`; on a fresh clone run `npx supabase link <project-ref>` first. A read of the hosted database is `npx supabase db query --remote --read-only "…"`. It runs as a read-only role that may not call the app's functions or read through the view.
+- On Windows, give `supabase db query` its SQL on one line. A line break ends the argument, and the CLI then reports an empty query.
 - The local ports are moved off the defaults (543xx to 553xx) because another Supabase project runs on this machine.
 - In Git Bash, a value such as `APP_BASE=/app/` is rewritten into a Windows path. Prefix a local sub-path build with `MSYS2_ENV_CONV_EXCL=APP_BASE`.
 - The sign-in screen shows an email form only on the dev server, filled from `web/.env.local`. Builds contain neither the form nor the account.
+- The service worker runs only in builds. To try it: `npm run build --prefix web`, then `npm run preview --prefix web` (port 4173). There is no local sign-in in a build, so only the sign-in screen can be checked there.
+- To try the app with no signal on the dev server, stop the local API with `docker stop supabase_kong_recipes` and bring it back with `docker start supabase_kong_recipes`.
+- Database tests run against the local database as it is, in a transaction that is rolled back. A test that counts rows first empties the tables it counts.
 
 ## Legacy site (live today)
 

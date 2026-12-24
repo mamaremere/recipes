@@ -35,6 +35,17 @@ export function formatAmount(quantity: number | null, unit: UnitLabel | null): s
   return `${number} ${quantity > 1 ? unit.plural : unit.singular}`
 }
 
+/**
+ * An amount on the shopping list. Large weights and volumes move up a unit,
+ * the way they are bought: 1500 g reads "1,5 kg", 1200 ml reads "1,2 l".
+ */
+export function formatListAmount(quantity: number, unitCode: string, units: ReadonlyMap<string, UnitLabel>): string {
+  const larger = unitCode === 'g' ? 'kg' : unitCode === 'ml' ? 'l' : null
+  const code = larger !== null && quantity >= 1000 ? larger : unitCode
+  const value = code === unitCode ? quantity : quantity / 1000
+  return formatAmount(value, units.get(code) ?? { code, singular: code, plural: code })
+}
+
 /** Lower-case and without diacritics, so "tocanita" finds "Tocăniță". */
 export function foldForSearch(text: string): string {
   return text

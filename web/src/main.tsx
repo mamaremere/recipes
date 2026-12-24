@@ -1,26 +1,25 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { App } from './App'
 import { AuthProvider } from './lib/auth'
+import { persistOptions, queryClient } from './lib/queryClient'
 import './styles.css'
-
-const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: {
-      // Recipes change rarely, so a screen is not refetched every time it opens.
-      staleTime: 5 * 60 * 1000,
-      retry: 1,
-    },
-  },
-})
 
 createRoot(document.getElementById('root') as HTMLElement).render(
   <StrictMode>
-    <QueryClientProvider client={queryClient}>
+    <PersistQueryClientProvider client={queryClient} persistOptions={persistOptions}>
       <AuthProvider>
         <App />
       </AuthProvider>
-    </QueryClientProvider>
+    </PersistQueryClientProvider>
   </StrictMode>,
 )
+
+// The service worker keeps the app's own files on the phone, so it opens with
+// no signal. Builds only: on the dev server it would serve stale modules.
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    void navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`)
+  })
+}

@@ -1,6 +1,8 @@
 import type { Session } from '@supabase/supabase-js'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+import { tickOutbox } from './list'
+import { forgetCachedData } from './queryClient'
 import { appUrl, supabase } from './supabase'
 
 type AuthState =
@@ -12,17 +14,19 @@ const AuthContext = createContext<AuthState>({ status: 'loading' })
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<AuthState>({ status: 'loading' })
-  const queryClient = useQueryClient()
 
   useEffect(() => {
     // Fires once with the stored session on subscribe, then on every change.
     const { data } = supabase.auth.onAuthStateChange((event, session) => {
       setState(session ? { status: 'signed-in', session } : { status: 'signed-out' })
-      // Nothing one account loaded may be shown to the next one.
-      if (event === 'SIGNED_OUT') queryClient.clear()
+      // Nothing one account loaded, or left unsent, may reach the next one.
+      if (event === 'SIGNED_OUT') {
+        forgetCachedData()
+        tickOutbox.clear()
+      }
     })
     return () => data.subscription.unsubscribe()
-  }, [queryClient])
+  }, [])
 
   return <AuthContext.Provider value={state}>{children}</AuthContext.Provider>
 }
@@ -36,6 +40,9 @@ export function useIsMember(userId: string | undefined) {
   return useQuery({
     queryKey: ['is-member', userId],
     enabled: userId !== undefined,
+    // The answer kept on the phone opens the app at once; it is still asked
+    // again every time, so a change to the allow-list shows without a wait.
+    staleTime: 0,
     queryFn: async () => {
       const { data, error } = await supabase.rpc('is_member')
       if (error) throw error

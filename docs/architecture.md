@@ -1,6 +1,6 @@
 # Architecture
 
-> **Status: partly built.** This describes the target system, tied to the entries in [decisions.md](decisions.md). Built and running locally: the schema and access rules for recipes and the ingredient catalog, sign-in, the recipe list and the recipe page. Not built: the shopping list, recipe import, notes, the cook log. Nothing is deployed; what is live is the legacy static site described in [CLAUDE.md](../CLAUDE.md). The [roadmap](roadmap.md) has the detail.
+> **Status: partly built.** This describes the target system, tied to the entries in [decisions.md](decisions.md). Built: the schema and access rules, sign-in, the recipe list and the recipe page, and the shopping list with live sync, offline ticks and trip history. Not built: recipe import, notes, the cook log, the scheduled export. Which of the built parts are published, and which only run locally, is in the [roadmap](roadmap.md).
 
 ## Overview
 
@@ -24,12 +24,12 @@ There is no server of our own. The browser talks to Supabase directly, and row-l
 | Sign-in | Google, limited to two allow-listed accounts | D3 |
 | Recipe import | Edge Function calling Claude, result saved as a draft | D4, D5 |
 | Ingredients | One shared catalog that every recipe line points to, and a fixed list of units | D6, D11 |
-| Shopping list | One running list, synced live, usable offline | D7 |
+| Shopping list | One running list, synced live, usable offline | D7, D13 |
 | Data safety | Soft delete, trip history, scheduled export | D8 |
 
 ## Data model
 
-The first seven tables and the view exist. The rest arrive with their phases.
+Everything down to `shopping_list_lines` exists. `recipe_notes`, `cook_log` and `imports` arrive with their phases.
 
 | Table | Holds |
 |---|---|
@@ -41,8 +41,9 @@ The first seven tables and the view exist. The rest arrive with their phases.
 | `ingredient_units` | Per-ingredient conversions to the base unit: one `conservă` of black beans is 400 g. |
 | `store_sections` | Departments of the store, in walking order. Holds a provisional list until the owner supplies the Carrefour Brăila order. |
 | `recipe_ingredient_lines` (view) | Recipe lines with the ingredient name and the quantity converted to the ingredient's base unit. The conversion is computed on read by `to_base_quantity()`, so it is always current. |
-| `list_items` | Lines of the current shopping list. One row per contribution: a recipe's need for an ingredient, or a hand-typed item. Who ticked it and when. |
-| `shopping_trips` | A finished shop: the date and the items that were on the list. |
+| `list_items` | Rows of the shopping list, current and past. One row per contribution: a recipe's need for an ingredient, or a hand-typed item (a catalog product, or free text when the catalog has none). Rows added in one action share a `batch_id`, which is what taking a recipe off the list acts on. The quantity and unit are copied from the recipe at that moment. Holds when it was ticked and by whom (stamped by the database, never sent by the app) and the trip it was filed under. |
+| `shopping_trips` | A finished shop: when, and by whom. Its items are the `list_items` rows that point to it. |
+| `shopping_list_lines` (view) | List rows with the product name, section, staple flag, recipe title and the quantity in the base unit. The app reads the list through it. |
 | `recipe_notes` | Free-text notes on a recipe, with author and date. |
 | `cook_log` | A recipe and the date it was cooked. |
 | `imports` | An import request: the input, its status, any error, and the draft it produced. |
@@ -81,16 +82,34 @@ Two things are known to be unreliable and are the subject of the first spikes in
 
 ## Shopping list
 
-- There is one running list. Ticking a recipe adds a row per ingredient. Typing an item adds a row with no recipe.
-- The screen groups rows by catalog ingredient, sums them, and shows the recipes behind each line. Groups are ordered by `store_sections`. Staples sit in a separate "check at home" block.
-- Ticking a line ticks all its rows. A recipe added later creates new unticked rows, so the line shows the extra amount still needed.
-- Changes reach the other phone through Supabase Realtime.
-- The list is cached on the phone. Ticks made without signal are queued and sent when it returns. Each tick is a simple "set ticked" on one row, so two phones cannot conflict in a harmful way.
-- "Finish shopping" moves ticked rows into a `shopping_trips` record. Unticked rows stay for next time.
+**What is stored.** There is one running list. Adding a recipe calls `add_recipe_to_list()`, which copies one row per ingredient line. Typing an item adds one row: a catalog product when the text matches one, free text otherwise. Taking something off the list sets `deleted_at`.
+
+**What is shown.** The app reads the rows and builds the screen from them (`web/src/lib/listView.ts`):
+
+- Rows are grouped by catalog product and summed in its base unit. An amount that cannot be converted shows as a second amount on the same line. Each line names the recipes behind it.
+- Lines are grouped by store section, in the order of `store_sections`. Free text has no section and comes last, under "Fără raion".
+- A cupboard staple that only recipes asked for sits in a collapsed "De verificat acasă" block. A staple somebody typed is wanted, so it joins the main list.
+- Ticking a line ticks all its rows. A ticked line stays where it is, crossed out, so a wrong tap is undone in the same place. A recipe added later creates new unticked rows, and the line shows the extra amount still needed.
+
+**Live sync.** Supabase Realtime announces every change to `list_items` and `shopping_trips`. The app uses an announcement only as "something changed" and reads the list again. It also reads it again when the app comes back on screen, when the connection returns, and once a minute while it is open.
+
+**Poor signal.** Three pieces, each small (D13):
+
+| Piece | Where | What it does |
+|---|---|---|
+| Service worker | `web/public/sw.js` | Keeps the app's own files on the phone, so the app opens with no signal. It stores them when it is installed. The page comes from the network when that answers within 3 seconds, otherwise from the phone. It never touches requests to Supabase. |
+| Kept data | `web/src/lib/queryClient.ts` | Whatever was loaded (the list, recipes that were opened, the access check) is kept in the browser's storage for 14 days and shown while a refresh is on its way or failing. |
+| Tick outbox | `web/src/lib/outbox.ts` | A tick shows at once and waits in the browser's storage until the server has it, across restarts of the app. Retries after 2, 5, 15, then every 30 seconds, and whenever the connection or the app comes back. A request that hangs is given up after 10 seconds. |
+
+Only ticks work with no signal. Adding, removing and finishing need a connection, and say so when there is none. Signing out empties the kept data and the outbox.
+
+**Finishing.** "Am terminat cumpărăturile" calls `finish_shopping()`, which files the ticked rows under a new `shopping_trips` row. Unticked rows stay for next time. `undo_finish_shopping()` puts a trip's rows back on the list. Past trips are listed under "Istoric cumpărături" and cannot be changed there.
+
+**Repeating is harmless.** The phone picks the id of a new batch and of a new trip, so a request that is sent again after a lost reply does not add a recipe or file a trip twice. A tick only ever says "this row is ticked" or "this row is not".
 
 ## Data safety
 
-- Deletes are soft, and the app offers undo straight after any destructive action.
+- Deletes are soft, and the app offers undo straight after any destructive action: taking a recipe off the list, removing a typed item, finishing a shop.
 - Clearing the list is the "Finish shopping" action, which archives it. There is no action that discards a list.
 - A scheduled job exports the database to a private location outside the public repo. The same job keeps the free Supabase project from being paused for inactivity.
 

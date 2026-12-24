@@ -111,11 +111,21 @@ Each entry records one choice, why it was made, and what was turned down. New en
 - **Turned down:** The `404.html` redirect trick, which would have to sit at the root of the site and so interfere with the legacy pages.
 - **Cost:** Addresses contain `#`. On a phone's home screen the address bar is hidden.
 
+## D13 — Offline is three small pieces of our own; only ticks are queued
+
+- **Date:** 2026-12-24 · **Status:** Accepted 2026-12-24 (implementation choice)
+- **Context:** D7 says the list is cached and ticks are queued. The list is used in a store with poor signal, and the owner wants few technologies to keep track of.
+- **Decision:** A hand-written service worker of about a hundred lines keeps the app's files on the phone. Loaded data is kept in the browser's storage through the data library the app already uses. Ticks go through a small outbox that retries until the server has them. Adding, removing and finishing need a connection and say so when there is none.
+- **Why only ticks:** A tick is what happens in the store, and replaying one is always safe. The list is put together at home, where there is signal. Queuing adds would mean showing rows the server has never seen and reconciling them later.
+- **Live sync refetches:** An announcement from Realtime is treated as "something changed" and the list is read again. The list is a few dozen rows, and this way the phone never has to merge changes itself.
+- **Turned down:** A PWA build plugin (Workbox), which is one more dependency and its configuration for what a hundred readable lines do. An offline-first sync library, which is a lot of machinery for two people.
+- **Found while testing:** Kept data must have a lifetime under 24.8 days. Browser timers cannot count further, and a longer lifetime made the cache discard everything at once.
+
 ---
 
 ## Still open
 
-Nothing here blocks Phase 1.
+Nothing here blocks the shopping list itself. Items 2 and 3 are wanted before the cutover.
 
 1. **The legacy catalog's judgement calls.** Folding 213 ingredient names into 145 products meant deciding, for example, that "Chimen măcinat" is cumin and that plain "Coriandru" is the fresh herb. The full list is at the top of `scripts/legacy/catalog.mjs`. The owners should read it once and correct anything wrong.
 2. **Where the database export goes (D8).** A private GitHub repo with a scheduled workflow is the leading option. Needed in the shopping-list phase.

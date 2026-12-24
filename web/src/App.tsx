@@ -6,7 +6,9 @@ import { useAuth, useIsMember } from './lib/auth'
 import { NoAccessPage } from './pages/NoAccessPage'
 import { RecipeListPage } from './pages/RecipeListPage'
 import { RecipePage } from './pages/RecipePage'
+import { ShoppingListPage } from './pages/ShoppingListPage'
 import { SignInPage } from './pages/SignInPage'
+import { TripsPage } from './pages/TripsPage'
 
 // Hash routes work from any sub-path on a static host, with no server rewrite.
 const router = createHashRouter([
@@ -16,6 +18,8 @@ const router = createHashRouter([
     children: [
       { index: true, element: <RecipeListPage /> },
       { path: 'retete/:id', element: <RecipePage /> },
+      { path: 'lista', element: <ShoppingListPage /> },
+      { path: 'lista/istoric', element: <TripsPage /> },
       { path: '*', element: <StatusScreen title="Pagina nu există" inline /> },
     ],
   },
@@ -28,15 +32,19 @@ export function App() {
 
   if (auth.status === 'loading') return <StatusScreen title="Se încarcă…" />
   if (!session) return <SignInPage />
-  if (membership.isPending) return <StatusScreen title="Se încarcă…" />
-  if (membership.isError) {
-    return (
-      <StatusScreen
-        title="Nu am putut verifica accesul"
-        detail="Verifică conexiunea la internet și încearcă din nou."
-        action={{ label: 'Încearcă din nou', onClick: () => void membership.refetch() }}
-      />
-    )
+  // The last answer is kept on the phone and is enough to open the app with no
+  // signal. The server checks every request anyway, so this gate protects nothing.
+  if (membership.data === undefined) {
+    if (membership.isError) {
+      return (
+        <StatusScreen
+          title="Nu am putut verifica accesul"
+          detail="Verifică conexiunea la internet și încearcă din nou."
+          action={{ label: 'Încearcă din nou', onClick: () => void membership.refetch() }}
+        />
+      )
+    }
+    return <StatusScreen title="Se încarcă…" />
   }
   if (!membership.data) return <NoAccessPage email={session.user.email ?? ''} />
   return <RouterProvider router={router} />

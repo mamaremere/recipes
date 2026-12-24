@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
+import { ListToggle } from '../components/ListToggle'
 import { StatusScreen } from '../components/StatusScreen'
 import { foldForSearch } from '../lib/format'
 import { useRecipes, type RecipeSummary } from '../lib/recipes'
@@ -60,21 +61,24 @@ function RecipeCard({ recipe }: { recipe: RecipeSummary }) {
   const [broken, setBroken] = useState(false)
 
   return (
-    <Link to={`/retete/${recipe.id}`} className="recipe-card">
-      {image && !broken ? (
-        <img
-          src={image}
-          alt=""
-          loading="lazy"
-          onLoad={(event) => {
-            if (isMissingVideoThumbnail(event.currentTarget)) setBroken(true)
-          }}
-          onError={() => setBroken(true)}
-        />
-      ) : (
-        <span className="recipe-card__blank" aria-hidden="true" />
-      )}
-      <span className="recipe-card__title">{recipe.title}</span>
-    </Link>
+    <div className="recipe-card">
+      <Link to={`/retete/${recipe.id}`} className="recipe-card__link">
+        {image && !broken ? (
+          <img
+            src={image}
+            alt=""
+            loading="lazy"
+            onLoad={(event) => {
+              if (isMissingVideoThumbnail(event.currentTarget)) setBroken(true)
+            }}
+            onError={() => setBroken(true)}
+          />
+        ) : (
+          <span className="recipe-card__blank" aria-hidden="true" />
+        )}
+        <span className="recipe-card__title">{recipe.title}</span>
+      </Link>
+      <ListToggle recipeId={recipe.id} title={recipe.title} variant="round" />
+    </div>
   )
 }

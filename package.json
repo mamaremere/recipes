@@ -3,7 +3,7 @@
   "private": true,
   "description": "Tooling for the lilasi.eu database. The web app lives in web/.",
   "scripts": {
-    "db:start": "supabase start -x studio,imgproxy,storage-api,logflare,vector,edge-runtime,supavisor,postgres-meta,realtime,mailpit",
+    "db:start": "supabase start -x studio,imgproxy,storage-api,logflare,vector,edge-runtime,supavisor,postgres-meta,mailpit",
     "db:stop": "supabase stop",
     "db:reset": "supabase db reset",
     "db:test": "supabase test db",

@@ -4,9 +4,9 @@ Where the project is, what comes next, and a dated history. The reasoning behind
 
 ## Now
 
-**Phase 1 is live at https://www.lilasi.eu/app/, next to the old site at the root, and Google sign-in works.** One of the two household accounts has signed in. The hosted database holds the 27 legacy recipes, email sign-in is off, and both accounts are on the allow-list. Still open from Phase 0: the second account, the home-screen app on the iPhones, and whether it stays signed in after a week.
+**The app is live at https://www.lilasi.eu/app/, next to the old site at the root, and Google sign-in works.** One of the two household accounts has signed in. The hosted database holds the 27 legacy recipes, email sign-in is off, and both accounts are on the allow-list. Still open from Phase 0: the second account, the home-screen app on the iPhones, and whether it stays signed in after a week.
 
-**Phase 2, the shopping list, is built.** Its tables are on the hosted database. It has not been tried on the phones yet.
+**Phase 2, the shopping list, is published.** It was tested on a computer against a local database. On the live site it has been checked only up to the sign-in screen, so the first real use on the phones is still a test: a tick on one phone showing on the other, and ticking with no signal. Still to come in this phase: the store's walking order, the scheduled export and the cutover.
 
 ## Owner setup
 
@@ -62,7 +62,7 @@ The new app is published under `/app/` on lilasi.eu while the legacy site stays 
 - [x] Offline cache and queued ticks
 - [x] Undo, "Finish shopping", trip history
 - [x] List tables pushed to the hosted Supabase project
-- [ ] Shopping list published to `https://www.lilasi.eu/app/`
+- [x] Shopping list published to `https://www.lilasi.eu/app/`
 - [ ] Tried on the two phones: a tick on one shows on the other, and ticking with no signal
 - [ ] Scheduled export of the database
 - [ ] Cut over: the new app moves to the root of lilasi.eu and the legacy files are retired
@@ -98,4 +98,5 @@ Found while converting. The recipes were moved as they are; none of this was "fi
 - **2026-12-24** — Google sign-in confirmed by the owner on the published app. The server shows one account, signed in through Google and on the allow-list.
 - **2026-12-24** — Phase 2 built and verified locally: the list schema with 39 database tests (66 in all) and the app with 40 unit tests. Tried in a browser at phone width with two windows: adding recipes and typed items, a tick appearing in the other window, ticks made with the connection cut arriving once it returned, the app reopening with no connection, undo, finishing a shop and the history. Not on the hosted project and not published.
 - **2026-12-24** — List tables pushed to the hosted Supabase project, on the owner's go-ahead. Checked: both tables are empty with access rules on, the 27 recipes are untouched, no role can hard-delete, live sync covers both tables, and a visitor who is not signed in is refused by the tables, the view and the list's functions.
+- **2026-12-24** — Shopping list published. Checked on the live site: the old site is unchanged at the root, the app's bundle holds the list and no secrets, and the service worker installs under `/app/` and stores the app's files on the first visit. Not checked there: anything behind sign-in.
 - **Before** — Static site with 27 recipes in `recipes.json`, added by a local script and a hand-pasted LLM prompt. See the git log.

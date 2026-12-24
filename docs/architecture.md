@@ -123,6 +123,7 @@ A recipe counts as used when it was on a list that got finished (D15). The two v
 - A recipe put on the list and taken off before the shop does not count. A trip that was undone does not count.
 - The recipe page shows when it was last on a list and how often. The recipe list shows how long ago under each title. "Istoric cumpărături" names the recipes of each shop.
 - The app reads these with the trip history, so finishing a shop on one phone updates them on both.
+- The recipe list can be ordered by name or by last use, in either direction. The app does the ordering, so it also works with no signal, and keeps each phone's choice in its own storage. By last use the two directions mirror each other: "Alese recent" puts the recipes that were never chosen last, "Alese demult" puts them first.
 
 ## Data safety
 

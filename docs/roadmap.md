@@ -77,6 +77,7 @@ The new app is published under `/app/` on lilasi.eu while the legacy site stays 
 
 - [ ] Notes on a recipe
 - [x] Recipe history: when each recipe was last on a finished list, and how often (D15)
+- [x] Recipe list ordered by name or by last use, in either direction
 - [ ] Maybe: mark a recipe as cooked without shopping for it
 
 ## Known issues in the legacy data
@@ -102,4 +103,5 @@ Found while converting. The recipes were moved as they are; none of this was "fi
 - **2026-12-24** — Shopping list published. Checked on the live site: the old site is unchanged at the root, the app's bundle holds the list and no secrets, and the service worker installs under `/app/` and stores the app's files on the first visit. Not checked there: anything behind sign-in.
 - **2026-12-24** — Finishing a shop now closes the whole list (D14), after the owner found the recipes still marked at the end of a first week. Tried locally in a browser at phone width: keeping and dropping unticked lines, no question when everything is ticked, emptying a list with nothing ticked, undo for each, and the history showing what was bought and what was not.
 - **2026-12-24** — Recipe history added (D15), on the owner's question of when a recipe was last chosen. It shows on the recipe page, under each title in the recipe list and on each shop in the history. Tried locally at phone width, including a list finished and undone.
+- **2026-12-24** — The recipe list can be ordered by name or by last use, in either direction, on the owner's request. Each phone remembers its choice. Tried locally at phone width: the four orders over the 27 recipes, together with the search, and the choice kept across pages and a reload.
 - **Before** — Static site with 27 recipes in `recipes.json`, added by a local script and a hand-pasted LLM prompt. See the git log.

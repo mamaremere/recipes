@@ -4,6 +4,7 @@ import { ListToggle } from '../components/ListToggle'
 import { StatusScreen } from '../components/StatusScreen'
 import { foldForSearch, formatSince } from '../lib/format'
 import { useRecipeUses } from '../lib/recipeHistory'
+import { RECIPE_ORDERS, readRecipeOrder, saveRecipeOrder, sortRecipes, type RecipeOrder } from '../lib/recipeOrder'
 import { useRecipes, type RecipeSummary } from '../lib/recipes'
 import { isMissingVideoThumbnail, youtubeId, youtubeThumbnail } from '../lib/youtube'
 
@@ -11,12 +12,19 @@ export function RecipeListPage() {
   const recipes = useRecipes()
   const { uses } = useRecipeUses()
   const [search, setSearch] = useState('')
+  const [order, setOrder] = useState(readRecipeOrder)
 
   const visible = useMemo(() => {
     const needle = foldForSearch(search.trim())
     const all = recipes.data ?? []
-    return needle === '' ? all : all.filter((recipe) => foldForSearch(recipe.title).includes(needle))
-  }, [recipes.data, search])
+    const found = needle === '' ? all : all.filter((recipe) => foldForSearch(recipe.title).includes(needle))
+    return sortRecipes(found, order, (id) => uses.get(id)?.lastAt)
+  }, [recipes.data, search, order, uses])
+
+  function chooseOrder(next: RecipeOrder) {
+    setOrder(next)
+    saveRecipeOrder(next)
+  }
 
   if (recipes.isPending) return <StatusScreen title="Se încarcă rețetele…" inline />
   if (recipes.isError) {
@@ -41,6 +49,16 @@ export function RecipeListPage() {
         value={search}
         onChange={(event) => setSearch(event.target.value)}
       />
+      <label className="sort">
+        <span className="sort__label">Ordonează după</span>
+        <select value={order} onChange={(event) => chooseOrder(event.target.value as RecipeOrder)}>
+          {RECIPE_ORDERS.map((choice) => (
+            <option key={choice.value} value={choice.value}>
+              {choice.label}
+            </option>
+          ))}
+        </select>
+      </label>
       {visible.length === 0 ? (
         <StatusScreen title="Nicio rețetă găsită" detail={`Nimic nu se potrivește cu „${search.trim()}”.`} inline />
       ) : (

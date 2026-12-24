@@ -367,6 +367,31 @@ img {
   font: inherit;
 }
 
+.sort {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.sort__label {
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+.sort select {
+  min-height: var(--tap);
+  max-width: 60%;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  /* 16px or more, or iOS zooms the page when the picker is opened. */
+  font: inherit;
+}
+
 /* Recipe list -------------------------------------------------------------- */
 
 .recipe-list {

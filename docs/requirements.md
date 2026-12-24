@@ -14,6 +14,7 @@ Two people in one household, almost always on their iPhones. Nobody else needs a
 - Every recipe has a title, an ingredient list with quantities, and numbered steps with one action per step.
 - The source is kept: the link, and the name of the site or channel.
 - When the recipe has a video, the recipe page shows it.
+- The recipe list can be ordered by name or by when each recipe was last chosen, in either direction. Each phone remembers the order it was left on.
 - Any recipe can be corrected by hand. **(assumed)**
 
 ## Adding recipes

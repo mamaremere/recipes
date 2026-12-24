@@ -4,7 +4,7 @@ Where the project is, what comes next, and a dated history. The reasoning behind
 
 ## Now
 
-**Phase 1 is built and runs locally. It is not deployed.** The recipe book works against a local Supabase with the 27 legacy recipes in it. Getting it onto the phones waits on the owner's setup below. The two Phase 0 spikes are still open.
+**Phase 1 is built, and its data is on the hosted Supabase project. The app is not deployed.** The schema and the 27 legacy recipes are in the hosted database, which refuses everyone until Google sign-in is set up and the two accounts are added. Getting the app onto the phones waits on the owner's setup below. The two Phase 0 spikes are still open.
 
 ## Owner setup
 
@@ -12,10 +12,10 @@ Only the owner can do these. None of the values go in the repo.
 
 To put Phase 1 on the phones:
 
-- [ ] Sign the Supabase CLI in on this machine: `npx supabase login`
-- [ ] Say which Supabase project is the one for this app, so the schema and the 27 recipes can be pushed to it
+- [x] Sign the Supabase CLI in on this machine: `npx supabase login`
+- [x] Say which Supabase project is the one for this app, so the schema and the 27 recipes can be pushed to it
 - [ ] Create a Google OAuth client in Google Cloud Console. Its redirect address is `https://<project-ref>.supabase.co/auth/v1/callback`
-- [ ] In the Supabase dashboard, under Authentication: turn the Google provider on with that client, turn the Email provider off, and set the site URL to `https://www.lilasi.eu/app/`
+- [ ] In the Supabase dashboard, under Authentication: turn the Google provider on with that client, turn the Email provider off (it is on by default, with sign-ups open), and set the site URL to `https://www.lilasi.eu/app/`
 - [ ] Add the two allowed Google accounts to `members` in the dashboard's SQL editor: `insert into public.members (email) values ('first@…'), ('second@…');`
 - [ ] In the GitHub repo settings, add the Actions variables `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`, and set Pages → Source to "GitHub Actions"
 
@@ -43,7 +43,7 @@ The new app is published under `/app/` on lilasi.eu while the legacy site stays 
 - [x] Recipe list with search, and recipe page: ingredients, numbered steps, source, video
 - [x] The 27 legacy recipes converted, with an ingredient catalog of 145 products
 - [x] Workflow that checks every push and publishes the site
-- [ ] Schema and recipes pushed to the hosted Supabase project
+- [x] Schema and recipes pushed to the hosted Supabase project
 - [ ] Google sign-in configured and tried
 - [ ] First deploy to `https://www.lilasi.eu/app/`
 - [ ] Home-screen icon
@@ -84,4 +84,5 @@ Found while converting. The recipes were moved as they are; none of this was "fi
 - **2026-12-24** — Project docs created. Architecture proposed: Supabase backend, static React app on GitHub Pages, Claude for recipe import. Nothing built yet.
 - **2026-12-24** — Owner accepted the architecture (D1 to D10): everything private, a dedicated Supabase project, shopping list before import, Gemini allowed as a YouTube fallback.
 - **2026-12-24** — Phase 1 built and verified locally: schema with 27 passing database tests, the app with 15 passing unit tests, and the legacy recipes converted (27 recipes, 223 steps, 436 ingredient lines, 145 catalog products). Not deployed.
+- **2026-12-24** — Schema and the 27 recipes pushed to the hosted Supabase project (empty until then). Checked from outside: every table, the view and `is_member()` refuse a visitor who is not signed in. No accounts exist yet and `members` is empty.
 - **Before** — Static site with 27 recipes in `recipes.json`, added by a local script and a hand-pasted LLM prompt. See the git log.

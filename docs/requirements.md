@@ -36,6 +36,7 @@ Two people in one household, almost always on their iPhones. Nobody else needs a
 - The list keeps working with poor signal inside the store, and syncs when signal returns.
 - Items that come from no recipe (milk, detergent) can be added by hand.
 - Things normally in the cupboard (salt, pepper, oil) are listed apart as "check at home", so they do not clutter the list.
+- Finishing a shop ends the week: the list starts clean and no recipe stays marked. What was not bought is kept for next time or dropped, as the shopper chooses at that moment. A list can also be emptied without having shopped.
 
 ## Keeping track
 

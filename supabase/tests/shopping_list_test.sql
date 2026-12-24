@@ -3,7 +3,7 @@
 
 begin;
 
-select plan(39);
+select plan(48);
 
 -- Fixtures, created as the database owner -----------------------------------
 
@@ -61,6 +61,9 @@ select throws_ok(
 set local role authenticated;
 set local request.jwt.claims to '{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}';
 
+select is(public.finish_shopping(), null, 'finishing an empty list does nothing');
+select is((select count(*) from public.shopping_trips)::int, 0, 'and no empty trip is recorded');
+
 select is(
   public.add_recipe_to_list('30000000-0000-0000-0000-0000000000a1', '40000000-0000-0000-0000-0000000000a1'),
   '40000000-0000-0000-0000-0000000000a1'::uuid,
@@ -116,9 +119,6 @@ select throws_ok(
     values ('20000000-0000-0000-0000-0000000000a1', 'și una, și alta')$$, '23514', null,
   'a row cannot name an ingredient and carry a label');
 
-select is(public.finish_shopping(), null, 'finishing with nothing ticked does nothing');
-select is((select count(*) from public.shopping_trips)::int, 0, 'and no empty trip is recorded');
-
 -- Ticking -------------------------------------------------------------------
 
 update public.list_items set checked_at = now()
@@ -171,37 +171,78 @@ select is(
   'a non-member''s attempt to clear the list changed nothing');
 
 -- Finishing a shop ------------------------------------------------------------
+-- On the list now: the first recipe's garlic and flour (ticked) and its salt (a
+-- staple, not ticked), the second recipe's garlic and a typed item (not ticked).
 
 select is(
   public.finish_shopping('60000000-0000-0000-0000-0000000000a1'),
   '60000000-0000-0000-0000-0000000000a1'::uuid,
   'finishing returns the trip');
 select is(
-  (select count(*) from public.list_items where trip_id = '60000000-0000-0000-0000-0000000000a1')::int, 2,
-  'the ticked rows are filed under the trip');
+  (select count(*) from public.list_items where trip_id = '60000000-0000-0000-0000-0000000000a1')::int, 5,
+  'the whole list is filed under the trip, bought or not');
 select is(
-  (select count(*) from public.list_items where trip_id is null and deleted_at is null)::int, 3,
-  'the rows that were not ticked stay on the list');
+  (select count(*) from public.list_items
+   where trip_id is null and deleted_at is null and recipe_id is not null)::int, 0,
+  'no recipe is left on the list');
+select is(
+  (select count(*) from public.list_items
+   where trip_id is null and deleted_at is null and carried_from is not null)::int, 2,
+  'what was not ticked is carried over, apart from the staple nobody typed');
+select is(
+  (select quantity::text || ' ' || unit_code from public.list_items
+   where trip_id is null and deleted_at is null and ingredient_id = '20000000-0000-0000-0000-0000000000a1'),
+  '3 catel',
+  'a carried item keeps its amount');
+select is(
+  (select bool_and(is_carried) from public.shopping_list_lines where trip_id is null and deleted_at is null),
+  true,
+  'the view marks carried items');
 select is(
   (select finished_by from public.shopping_trips where id = '60000000-0000-0000-0000-0000000000a1'),
   '00000000-0000-0000-0000-0000000000a1'::uuid,
   'the trip records who finished it');
-select throws_ok(
-  $$update public.list_items set trip_id = '60000000-0000-0000-0000-0000000000a1'
-    where id = '50000000-0000-0000-0000-0000000000a1'$$, '23514', null,
-  'a row that was not bought cannot be filed under a trip');
+
+select is(
+  public.finish_shopping('60000000-0000-0000-0000-0000000000a1'),
+  '60000000-0000-0000-0000-0000000000a1'::uuid,
+  'a repeated request gets the same answer');
+select is(
+  (select count(*) from public.list_items where trip_id is null and deleted_at is null)::int, 2,
+  'and changes nothing');
 
 select lives_ok(
   $$select public.undo_finish_shopping('60000000-0000-0000-0000-0000000000a1')$$,
   'finishing can be undone');
 select is(
+  (select count(*) from public.list_items where trip_id is null and deleted_at is null)::int, 5,
+  'undoing puts the whole list back');
+select is(
   (select count(*) from public.list_items
    where trip_id is null and deleted_at is null and checked_at is not null)::int, 2,
-  'undoing puts the rows back on the list, still ticked');
+  'with its ticks');
+select is(
+  (select count(*) from public.list_items where carried_from is not null and deleted_at is null)::int, 0,
+  'and takes back what was carried over');
 select isnt(
   (select deleted_at from public.shopping_trips where id = '60000000-0000-0000-0000-0000000000a1'),
   null,
   'and retires the trip without deleting it');
+
+insert into public.list_items (ingredient_id) values ('20000000-0000-0000-0000-0000000000a3');
+select public.finish_shopping('60000000-0000-0000-0000-0000000000a2');
+select is(
+  (select count(*) from public.list_items
+   where trip_id is null and deleted_at is null and ingredient_id = '20000000-0000-0000-0000-0000000000a3')::int, 2,
+  'a staple somebody typed is carried over with the rest of its line');
+
+select public.finish_shopping('60000000-0000-0000-0000-0000000000a3', false);
+select is(
+  (select count(*) from public.list_items where trip_id is null and deleted_at is null)::int, 0,
+  'finishing without keeping leaves the list empty');
+select is(
+  (select count(*) from public.list_items where trip_id = '60000000-0000-0000-0000-0000000000a3' and checked_at is null)::int, 4,
+  'and what was not bought stays on record under the trip');
 
 -- Nothing is lost ---------------------------------------------------------------
 

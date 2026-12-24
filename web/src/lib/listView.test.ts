@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildListView, sumAmounts, type ListRow } from './listView'
+import { buildListView, buildTripView, sumAmounts, type ListRow } from './listView'
 
 let counter = 0
 
@@ -22,6 +22,7 @@ function row(overrides: Partial<ListRow>): ListRow {
     sectionName: 'Legume și fructe',
     sectionPosition: 10,
     checkedAt: null,
+    isCarried: false,
     createdAt: `2026-12-24T10:00:${String(counter % 60).padStart(2, '0')}Z`,
     ...overrides,
   }
@@ -129,6 +130,46 @@ describe('buildListView', () => {
       { batchId: 'batch-stew', recipeId: 'stew', title: 'Tocăniță' },
       { batchId: 'batch-pasta', recipeId: 'pasta', title: 'Paste' },
     ])
+  })
+
+  it('says which lines are left over from an earlier shop', () => {
+    const view = buildListView([
+      row({ isCarried: true }),
+      row({ ingredientId: 'flour', name: 'Făină', sectionId: 'pantry', sectionName: 'Băcănie', sectionPosition: 20 }),
+    ])
+
+    const lines = view.sections.flatMap((section) => section.lines)
+    expect(lines.map((line) => [line.name, line.carried])).toEqual([
+      ['Usturoi', true],
+      ['Făină', false],
+    ])
+  })
+})
+
+describe('buildTripView', () => {
+  const salt = { ingredientId: 'salt', name: 'Sare', isStaple: true, sectionId: 'spice', sectionName: 'Condimente' }
+  const flour = { ingredientId: 'flour', name: 'Făină', sectionId: 'pantry', sectionName: 'Băcănie' }
+
+  it('splits a finished shop into what was bought and what was not', () => {
+    const trip = buildTripView([
+      row({ ...fromStew, checkedAt: '2026-12-24T11:00:00Z', quantity: 2, unitCode: 'catel', baseQuantity: 2 }),
+      row({ ...fromPasta, quantity: 3, unitCode: 'catel', baseQuantity: 3 }),
+      row({ ...fromStew, ...flour }),
+    ])
+
+    expect(trip.bought.map((line) => [line.name, line.amounts])).toEqual([['Usturoi', [{ quantity: 2, unitCode: 'catel' }]]])
+    expect(trip.notBought.map((line) => [line.name, line.amounts])).toEqual([
+      ['Făină', []],
+      ['Usturoi', [{ quantity: 3, unitCode: 'catel' }]],
+    ])
+  })
+
+  it('does not call a cupboard staple unbought, unless someone typed it', () => {
+    expect(buildTripView([row({ ...fromStew, ...salt })]).notBought).toEqual([])
+
+    const typed = buildTripView([row({ ...fromStew, ...salt }), row({ ...salt, checkedAt: '2026-12-24T11:00:00Z' })])
+    expect(typed.bought.map((line) => line.name)).toEqual(['Sare'])
+    expect(typed.notBought.map((line) => line.name)).toEqual(['Sare'])
   })
 })
 

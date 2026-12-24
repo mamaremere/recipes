@@ -121,6 +121,16 @@ Each entry records one choice, why it was made, and what was turned down. New en
 - **Turned down:** A PWA build plugin (Workbox), which is one more dependency and its configuration for what a hundred readable lines do. An offline-first sync library, which is a lot of machinery for two people.
 - **Found while testing:** Kept data must have a lifetime under 24.8 days. Browser timers cannot count further, and a longer lifetime made the cache discard everything at once.
 
+## D14 — Finishing a shop closes the whole list
+
+- **Date:** 2026-12-24 · **Status:** Accepted 2026-12-24 · **Supersedes:** the last sentence of D7's decision
+- **Context:** D7 had "Finish shopping" file only the ticked rows and leave the rest. On first use the owner found every recipe still marked afterwards, with no way to start the next week except unmarking them one by one. The cause is the cupboard staples: they are checked at home and never ticked in the store, so nearly every recipe kept a row on the list.
+- **Decision:** Finishing files the whole list under the trip, bought or not, so the list starts clean and no recipe stays marked. If lines to buy are still unticked, the app asks once whether to keep them. Kept ones come back as plain items with no recipe. The same button empties a list on which nothing was ticked, after a confirmation.
+- **Why file everything:** The trip becomes the list as it stood that day, so nothing has to be deleted to clear it, and what was skipped can still be looked up.
+- **Why ask:** An unticked line is either something the store did not have or something nobody bothered to tick. Only the shopper knows which.
+- **Turned down:** A separate reset button next to "finish", which is two buttons for one moment. Keeping leftovers without asking, which fills next week's list with lines that were simply not ticked.
+- **For copies of the app from before this change:** the database keeps unticked lines unless told otherwise, so an old copy that finishes a shop cannot make anything disappear.
+
 ---
 
 ## Still open

@@ -2,8 +2,9 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import { StatusScreen } from '../components/StatusScreen'
 import { useUnits } from '../lib/catalog'
-import { formatListAmount } from '../lib/format'
-import { useTripLines, useTrips } from '../lib/list'
+import { formatListAmount, type UnitLabel } from '../lib/format'
+import { useTrip, useTrips } from '../lib/list'
+import type { ListLine } from '../lib/listView'
 
 const dateFormat = new Intl.DateTimeFormat('ro-RO', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
 const timeFormat = new Intl.DateTimeFormat('ro-RO', { hour: '2-digit', minute: '2-digit' })
@@ -51,7 +52,7 @@ export function TripsPage() {
 function Trip({ id, finishedAt }: { id: string; finishedAt: string }) {
   // The items are fetched the first time the trip is opened.
   const [opened, setOpened] = useState(false)
-  const lines = useTripLines(id, opened)
+  const trip = useTrip(id, opened)
   const units = useUnits()
   const when = new Date(finishedAt)
 
@@ -61,20 +62,38 @@ function Trip({ id, finishedAt }: { id: string; finishedAt: string }) {
         <span className="trip__date">{dateFormat.format(when)}</span>
         <span className="trip__time">{timeFormat.format(when)}</span>
       </summary>
-      {lines.isPending && <p className="hint">Se încarcă…</p>}
-      {lines.isError && <p className="hint">Nu am putut încărca produsele. Verifică conexiunea la internet.</p>}
-      {lines.data && (
-        <ul className="ingredients">
-          {lines.data.map((line) => (
-            <li key={line.key}>
-              <span className="ingredients__name">{line.name}</span>
-              <span className="ingredients__amount">
-                {line.amounts.map((part) => formatListAmount(part.quantity, part.unitCode, units)).join(' + ')}
-              </span>
-            </li>
-          ))}
-        </ul>
+      {opened && trip.isPending && <p className="hint">Se încarcă…</p>}
+      {trip.isError && <p className="hint">Nu am putut încărca produsele. Verifică conexiunea la internet.</p>}
+      {trip.data && (
+        <>
+          {trip.data.bought.length > 0 ? (
+            <Lines lines={trip.data.bought} units={units} />
+          ) : (
+            <p className="hint">Nu a fost bifat nimic.</p>
+          )}
+          {trip.data.notBought.length > 0 && (
+            <>
+              <h3 className="trip__heading">Nebifate</h3>
+              <Lines lines={trip.data.notBought} units={units} muted />
+            </>
+          )}
+        </>
       )}
     </details>
+  )
+}
+
+function Lines({ lines, units, muted }: { lines: ListLine[]; units: ReadonlyMap<string, UnitLabel>; muted?: boolean }) {
+  return (
+    <ul className={muted ? 'ingredients ingredients--muted' : 'ingredients'}>
+      {lines.map((line) => (
+        <li key={line.key}>
+          <span className="ingredients__name">{line.name}</span>
+          <span className="ingredients__amount">
+            {line.amounts.map((part) => formatListAmount(part.quantity, part.unitCode, units)).join(' + ')}
+          </span>
+        </li>
+      ))}
+    </ul>
   )
 }

@@ -24,7 +24,7 @@ There is no server of our own. The browser talks to Supabase directly, and row-l
 | Sign-in | Google, limited to two allow-listed accounts | D3 |
 | Recipe import | Edge Function calling Claude, result saved as a draft | D4, D5 |
 | Ingredients | One shared catalog that every recipe line points to, and a fixed list of units | D6, D11 |
-| Shopping list | One running list, synced live, usable offline | D7, D13 |
+| Shopping list | One running list, synced live, usable offline | D7, D13, D14 |
 | Data safety | Soft delete, trip history, scheduled export | D8 |
 
 ## Data model
@@ -41,8 +41,8 @@ Everything down to `shopping_list_lines` exists. `recipe_notes`, `cook_log` and 
 | `ingredient_units` | Per-ingredient conversions to the base unit: one `conservă` of black beans is 400 g. |
 | `store_sections` | Departments of the store, in walking order. Holds a provisional list until the owner supplies the Carrefour Brăila order. |
 | `recipe_ingredient_lines` (view) | Recipe lines with the ingredient name and the quantity converted to the ingredient's base unit. The conversion is computed on read by `to_base_quantity()`, so it is always current. |
-| `list_items` | Rows of the shopping list, current and past. One row per contribution: a recipe's need for an ingredient, or a hand-typed item (a catalog product, or free text when the catalog has none). Rows added in one action share a `batch_id`, which is what taking a recipe off the list acts on. The quantity and unit are copied from the recipe at that moment. Holds when it was ticked and by whom (stamped by the database, never sent by the app) and the trip it was filed under. |
-| `shopping_trips` | A finished shop: when, and by whom. Its items are the `list_items` rows that point to it. |
+| `list_items` | Rows of the shopping list, current and past. One row per contribution: a recipe's need for an ingredient, or a hand-typed item (a catalog product, or free text when the catalog has none). Rows added in one action share a `batch_id`, which is what taking a recipe off the list acts on. The quantity and unit are copied from the recipe at that moment. Holds when it was ticked and by whom (stamped by the database, never sent by the app), the trip it was filed under, and for an item carried over from a finished shop, the row it was copied from (`carried_from`). |
+| `shopping_trips` | A finished shop: when, and by whom. Its items are the `list_items` rows that point to it, which is the whole list as it stood: a ticked row was bought, an unticked one was not. |
 | `shopping_list_lines` (view) | List rows with the product name, section, staple flag, recipe title and the quantity in the base unit. The app reads the list through it. |
 | `recipe_notes` | Free-text notes on a recipe, with author and date. |
 | `cook_log` | A recipe and the date it was cooked. |
@@ -103,14 +103,20 @@ Two things are known to be unreliable and are the subject of the first spikes in
 
 Only ticks work with no signal. Adding, removing and finishing need a connection, and say so when there is none. Signing out empties the kept data and the outbox.
 
-**Finishing.** "Am terminat cumpărăturile" calls `finish_shopping()`, which files the ticked rows under a new `shopping_trips` row. Unticked rows stay for next time. `undo_finish_shopping()` puts a trip's rows back on the list. Past trips are listed under "Istoric cumpărături" and cannot be changed there.
+**Finishing.** "Am terminat cumpărăturile" ends the week (D14). It calls `finish_shopping()`, which files every row of the list under a new `shopping_trips` row, bought or not. Nothing with a recipe is left on the list, so no recipe stays marked.
+
+- When lines to buy are still unticked, the app asks once what to do with them. Kept ones are copied back as plain items that belong to no recipe, marked "rămas de data trecută", each removable on its own. Dropped ones stay on record under the trip.
+- The unticked "De verificat acasă" staples are never carried over.
+- With nothing ticked, the button reads "Golește lista" and asks for confirmation. This is how a list is emptied without having shopped.
+- `undo_finish_shopping()` puts the list back exactly as it was and takes back what was carried over.
+- "Istoric cumpărături" lists every finished or emptied list: what was bought, and under "Nebifate" what was not. Nothing can be changed there.
 
 **Repeating is harmless.** The phone picks the id of a new batch and of a new trip, so a request that is sent again after a lost reply does not add a recipe or file a trip twice. A tick only ever says "this row is ticked" or "this row is not".
 
 ## Data safety
 
 - Deletes are soft, and the app offers undo straight after any destructive action: taking a recipe off the list, removing a typed item, finishing a shop.
-- Clearing the list is the "Finish shopping" action, which archives it. There is no action that discards a list.
+- Clearing the list is the "Finish shopping" action, which archives all of it, including what was not bought. There is no action that discards a list.
 - A scheduled job exports the database to a private location outside the public repo. The same job keeps the free Supabase project from being paused for inactivity.
 
 ## Running costs

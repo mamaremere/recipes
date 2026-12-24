@@ -64,3 +64,13 @@ export function hostLabel(url: string): string {
     return url
   }
 }
+
+/**
+ * A count with its noun, the Romanian way: "un produs", "3 produse",
+ * "20 de produse". From 20 on, and in every later hundred, "de" comes between.
+ */
+export function countOf(count: number, one: string, many: string): string {
+  if (count === 1) return `un ${one}`
+  const lastTwo = count % 100
+  return lastTwo === 0 || lastTwo >= 20 ? `${count} de ${many}` : `${count} ${many}`
+}

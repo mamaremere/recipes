@@ -65,17 +65,29 @@ isOneToOne: false
                   ]
                 },"list_items": {
                   Row: {
-                    "added_by": string | null,"batch_id": string,"checked_at": string | null,"checked_by": string | null,"created_at": string,"deleted_at": string | null,"id": string,"ingredient_id": string | null,"label": string | null,"quantity": number | null,"recipe_id": string | null,"trip_id": string | null,"unit_code": string | null,"updated_at": string
+                    "added_by": string | null,"batch_id": string,"carried_from": string | null,"checked_at": string | null,"checked_by": string | null,"created_at": string,"deleted_at": string | null,"id": string,"ingredient_id": string | null,"label": string | null,"quantity": number | null,"recipe_id": string | null,"trip_id": string | null,"unit_code": string | null,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "added_by"?: string | null,"batch_id"?: string,"checked_at"?: string | null,"checked_by"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"id"?: string,"ingredient_id"?: string | null,"label"?: string | null,"quantity"?: number | null,"recipe_id"?: string | null,"trip_id"?: string | null,"unit_code"?: string | null,"updated_at"?: string
+                    "added_by"?: string | null,"batch_id"?: string,"carried_from"?: string | null,"checked_at"?: string | null,"checked_by"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"id"?: string,"ingredient_id"?: string | null,"label"?: string | null,"quantity"?: number | null,"recipe_id"?: string | null,"trip_id"?: string | null,"unit_code"?: string | null,"updated_at"?: string
                   }
                   Update: {
-                    "added_by"?: string | null,"batch_id"?: string,"checked_at"?: string | null,"checked_by"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"id"?: string,"ingredient_id"?: string | null,"label"?: string | null,"quantity"?: number | null,"recipe_id"?: string | null,"trip_id"?: string | null,"unit_code"?: string | null,"updated_at"?: string
+                    "added_by"?: string | null,"batch_id"?: string,"carried_from"?: string | null,"checked_at"?: string | null,"checked_by"?: string | null,"created_at"?: string,"deleted_at"?: string | null,"id"?: string,"ingredient_id"?: string | null,"label"?: string | null,"quantity"?: number | null,"recipe_id"?: string | null,"trip_id"?: string | null,"unit_code"?: string | null,"updated_at"?: string
                   }
                   Relationships: [
                     {
+      foreignKeyName: "list_items_carried_from_fkey"
+      columns: ["carried_from"]
+isOneToOne: false
+      referencedRelation: "list_items"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "list_items_carried_from_fkey"
+      columns: ["carried_from"]
+isOneToOne: false
+      referencedRelation: "shopping_list_lines"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "list_items_ingredient_id_fkey"
       columns: ["ingredient_id"]
 isOneToOne: false
@@ -240,7 +252,7 @@ isOneToOne: false
                   ]
                 },"shopping_list_lines": {
                   Row: {
-                    "base_quantity": number | null,"base_unit": string | null,"batch_id": string,"checked_at": string | null,"created_at": string,"deleted_at": string | null,"id": string,"ingredient_id": string | null,"is_staple": boolean,"label": string | null,"name": string | null,"quantity": number | null,"recipe_id": string | null,"recipe_title": string | null,"section_id": string | null,"section_name": string | null,"section_position": number | null,"trip_id": string | null,"unit_code": string | null
+                    "base_quantity": number | null,"base_unit": string | null,"batch_id": string,"checked_at": string | null,"created_at": string,"deleted_at": string | null,"id": string,"ingredient_id": string | null,"is_carried": boolean | null,"is_staple": boolean,"label": string | null,"name": string | null,"quantity": number | null,"recipe_id": string | null,"recipe_title": string | null,"section_id": string | null,"section_name": string | null,"section_position": number | null,"trip_id": string | null,"unit_code": string | null
                   }
                   ComputedFields: never
                   Relationships: [
@@ -283,7 +295,7 @@ isOneToOne: false
 { Args: { "p_batch_id"?: string,"p_recipe_id": string }; Returns: string
                            },
 "finish_shopping":
-{ Args: { "p_trip_id"?: string }; Returns: string
+{ Args: { "p_keep_unticked"?: boolean,"p_trip_id"?: string }; Returns: string
                            },
 "is_member":
 { Args: Record<PropertyKey, never>; Returns: boolean

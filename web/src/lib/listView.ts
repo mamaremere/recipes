@@ -24,6 +24,8 @@ export interface ListRow {
   sectionPosition: number | null
   checkedAt: string | null
   createdAt: string
+  /** Left unbought when a shop was finished, and kept for the next one. */
+  isCarried: boolean
 }
 
 export interface Amount {
@@ -46,6 +48,8 @@ export interface ListLine {
   amounts: Amount[]
   /** Titles of the recipes that need it. */
   recipes: string[]
+  /** Left over from an earlier shop. */
+  carried: boolean
 }
 
 export interface ListSection {
@@ -68,8 +72,15 @@ export interface ListView {
   recipes: ListRecipe[]
   /** Lines still to buy, staples not counted. */
   openCount: number
-  /** Rows that "finish shopping" would file. */
+  /** Ticked rows: what finishing the shop records as bought. */
   tickedRows: number
+}
+
+/** A finished shop, as the history shows it. */
+export interface TripView {
+  bought: ListLine[]
+  /** On the list that day and not ticked. The "check at home" staples are left out. */
+  notBought: ListLine[]
 }
 
 /** The section for typed items the catalog does not know, and so cannot place. */
@@ -130,6 +141,17 @@ export function buildListView(rows: ListRow[]): ListView {
   }
 }
 
+/** Splits the list as it stood when a shop was finished into what was bought and what was not. */
+export function buildTripView(rows: ListRow[]): TripView {
+  const lines = (view: ListView) => [...view.sections.flatMap((section) => section.lines), ...view.staples]
+  // Whether a staple counts as something to buy is decided on the whole list, as it was on screen.
+  const toBuy = new Set(buildListView(rows).sections.flatMap((section) => section.lines.map((line) => line.key)))
+  return {
+    bought: lines(buildListView(rows.filter((row) => row.checkedAt !== null))),
+    notBought: lines(buildListView(rows.filter((row) => row.checkedAt === null))).filter((line) => toBuy.has(line.key)),
+  }
+}
+
 function byName(a: ListLine, b: ListLine): number {
   return a.name.localeCompare(b.name, 'ro')
 }
@@ -149,6 +171,7 @@ function toLine(key: string, rows: ListRow[]): ListLine {
     done: open.length === 0,
     amounts: sumAmounts(open.length > 0 ? open : rows),
     recipes,
+    carried: rows.some((row) => row.isCarried),
   }
 }
 

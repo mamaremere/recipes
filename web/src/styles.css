@@ -104,6 +104,12 @@ img {
   width: 100%;
 }
 
+.button--quiet {
+  border-color: transparent;
+  background: none;
+  color: var(--muted);
+}
+
 .button:disabled {
   opacity: 0.6;
   cursor: default;
@@ -801,6 +807,20 @@ img {
   text-align: center;
 }
 
+.finish--asking {
+  display: grid;
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.finish--asking p {
+  margin: 0 0 4px;
+  font-weight: 600;
+}
+
 .trips {
   display: grid;
   gap: 10px;
@@ -840,6 +860,14 @@ img {
 
 .trip .ingredients li:last-child {
   border-bottom: 0;
+}
+
+.trip__heading {
+  margin: 8px 0 0;
+}
+
+.ingredients--muted {
+  color: var(--muted);
 }
 
 /* Wider screens ------------------------------------------------------------ */

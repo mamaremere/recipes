@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useMemo, useSyncExternalStore } from 'react'
-import { buildListView, type ListLine, type ListRow } from './listView'
+import { buildListView, buildTripView, type ListLine, type ListRow } from './listView'
 import { applyOutbox, createOutbox, type SendResult, type TickUpdate } from './outbox'
 import { queryClient, safeLocalStorage } from './queryClient'
 import { supabase } from './supabase'
@@ -10,7 +10,7 @@ const TRIPS_KEY = ['trips'] as const
 
 // One literal, so the client can work out the type of each column from it.
 const COLUMNS =
-  'id, batch_id, ingredient_id, name, recipe_id, recipe_title, quantity, unit_code, base_unit, base_quantity, is_staple, section_id, section_name, section_position, checked_at, created_at'
+  'id, batch_id, ingredient_id, name, recipe_id, recipe_title, quantity, unit_code, base_unit, base_quantity, is_staple, section_id, section_name, section_position, checked_at, created_at, is_carried'
 
 /** Rows of the current list, or of one finished trip. */
 async function fetchRows(tripId: string | null): Promise<ListRow[]> {
@@ -38,6 +38,7 @@ async function fetchRows(tripId: string | null): Promise<ListRow[]> {
         sectionPosition: record.section_position,
         checkedAt: record.checked_at,
         createdAt: record.created_at,
+        isCarried: record.is_carried ?? false,
       },
     ]
   })
@@ -195,12 +196,19 @@ export async function putBackOnList(rowIds: string[]): Promise<void> {
   await refreshList()
 }
 
-/** Files everything ticked under a new trip. Returns the trip, or null when nothing was ticked. */
-export async function finishShopping(): Promise<string | null> {
+/**
+ * Closes the list: everything on it is filed under a new trip, and no recipe
+ * stays marked. What was not ticked comes back as plain items when asked to.
+ * Returns the trip, or null when there was nothing to close.
+ */
+export async function finishShopping(keepUnticked: boolean): Promise<string | null> {
   // The server decides by what it has, so waiting ticks have to arrive first.
   await tickOutbox.flush()
   if (tickOutbox.getSnapshot().queue.length > 0) throw new Error('Ticks are still waiting for a connection.')
-  const { data, error } = await supabase.rpc('finish_shopping', { p_trip_id: crypto.randomUUID() })
+  const { data, error } = await supabase.rpc('finish_shopping', {
+    p_trip_id: crypto.randomUUID(),
+    p_keep_unticked: keepUnticked,
+  })
   if (error) throw error
   await Promise.all([refreshList(), queryClient.invalidateQueries({ queryKey: TRIPS_KEY })])
   return data
@@ -229,14 +237,11 @@ export function useTrips() {
   return useQuery({ queryKey: TRIPS_KEY, queryFn: fetchTrips, staleTime: 0 })
 }
 
-/** What was bought on one trip, one line per product. */
-export function useTripLines(tripId: string, enabled: boolean) {
+/** One finished shop: what was bought and what was not, one line per product. */
+export function useTrip(tripId: string, enabled: boolean) {
   return useQuery({
     queryKey: [...TRIPS_KEY, tripId],
     enabled,
-    queryFn: async () => {
-      const view = buildListView(await fetchRows(tripId))
-      return [...view.sections.flatMap((section) => section.lines), ...view.staples]
-    },
+    queryFn: async () => buildTripView(await fetchRows(tripId)),
   })
 }

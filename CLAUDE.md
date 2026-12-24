@@ -73,6 +73,7 @@ Notes that save time:
 - The local ports are moved off the defaults (543xx to 553xx) because another Supabase project runs on this machine.
 - In Git Bash, a value such as `APP_BASE=/app/` is rewritten into a Windows path. Prefix a local sub-path build with `MSYS2_ENV_CONV_EXCL=APP_BASE`.
 - The sign-in screen shows an email form only on the dev server, filled from `web/.env.local`. Builds contain neither the form nor the account.
+- If the dev server keeps showing old behaviour after an edit, restart it. It has missed a file change on this machine before.
 - The service worker runs only in builds. To try it: `npm run build --prefix web`, then `npm run preview --prefix web` (port 4173). There is no local sign-in in a build, so only the sign-in screen can be checked there.
 - To try the app with no signal on the dev server, stop the local API with `docker stop supabase_kong_recipes` and bring it back with `docker start supabase_kong_recipes`.
 - Database tests run against the local database as it is, in a transaction that is rolled back. A test that counts rows first empties the tables it counts.

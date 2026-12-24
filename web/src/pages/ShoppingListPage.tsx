@@ -4,7 +4,7 @@ import { StatusScreen } from '../components/StatusScreen'
 import { NOT_SAVED, useToast } from '../components/Toast'
 import { useCatalog, useUnits } from '../lib/catalog'
 import { searchCatalog } from '../lib/catalogSearch'
-import { formatListAmount, type UnitLabel } from '../lib/format'
+import { countOf, formatListAmount, type UnitLabel } from '../lib/format'
 import {
   addItem,
   finishShopping,
@@ -89,7 +89,7 @@ export function ShoppingListPage() {
         </details>
       )}
 
-      {!isEmpty && <Finish canFinish={view.tickedRows > 0} />}
+      {!isEmpty && <Finish ticked={view.tickedRows} left={view.openCount} />}
 
       <Link to="/lista/istoric" className="back-link">
         Istoric cumpărături ›
@@ -101,8 +101,10 @@ export function ShoppingListPage() {
 function Line({ line, units }: { line: ListLine; units: ReadonlyMap<string, UnitLabel> }) {
   const toast = useToast()
   const amount = line.amounts.map((part) => formatListAmount(part.quantity, part.unitCode, units)).join(' + ')
-  const typedToo = line.handRowIds.length > 0 && line.recipes.length > 0
-  const detail = [...line.recipes, ...(typedToo ? ['adăugat de mână'] : [])].join(' · ')
+  const notes = [...line.recipes]
+  if (line.carried) notes.push('rămas de data trecută')
+  else if (line.handRowIds.length > 0 && line.recipes.length > 0) notes.push('adăugat de mână')
+  const detail = notes.join(' · ')
 
   async function remove() {
     try {
@@ -229,18 +231,25 @@ function RecipesOnList({ recipes }: { recipes: ListRecipe[] }) {
   )
 }
 
-/** Clearing the list is filing it: what was ticked becomes a trip in the history. */
-function Finish({ canFinish }: { canFinish: boolean }) {
+/**
+ * Ends the week. The list as it stands becomes a trip in the history, and no
+ * recipe stays marked. With nothing ticked this is how the list is emptied.
+ * Either way nothing is discarded, and "Anulează" brings it all back.
+ */
+function Finish({ ticked, left }: { ticked: number; left: number }) {
   const toast = useToast()
   const [busy, setBusy] = useState(false)
+  const [asking, setAsking] = useState(false)
+  const shopped = ticked > 0
 
-  async function finish() {
+  async function finish(keepUnticked: boolean) {
     setBusy(true)
     try {
-      const tripId = await finishShopping()
+      const tripId = await finishShopping(keepUnticked)
+      setAsking(false)
       if (tripId !== null) {
         toast({
-          message: 'Cumpărăturile sunt în istoric.',
+          message: shopped ? 'Cumpărăturile sunt în istoric.' : 'Lista a fost golită.',
           action: {
             label: 'Anulează',
             run: () => void undoFinishShopping(tripId).catch(() => toast(NOT_SAVED)),
@@ -248,18 +257,63 @@ function Finish({ canFinish }: { canFinish: boolean }) {
         })
       }
     } catch {
-      toast({ message: 'Nu am putut încheia cumpărăturile. Verifică conexiunea la internet.', tone: 'error' })
+      toast({
+        message: shopped
+          ? 'Nu am putut încheia cumpărăturile. Verifică conexiunea la internet.'
+          : 'Nu am putut goli lista. Verifică conexiunea la internet.',
+        tone: 'error',
+      })
     } finally {
       setBusy(false)
     }
   }
 
+  if (asking) {
+    return (
+      <div className="finish finish--asking" role="group" aria-label={shopped ? 'Produse nebifate' : 'Golește lista'}>
+        {shopped ? (
+          <>
+            <p>{left === 1 ? 'A rămas' : 'Au rămas'} {countOf(left, 'produs nebifat', 'produse nebifate')}.</p>
+            <button type="button" className="button button--primary button--wide" disabled={busy} onClick={() => void finish(true)}>
+              Păstrează pe listă
+            </button>
+            <button type="button" className="button button--wide" disabled={busy} onClick={() => void finish(false)}>
+              Scoate de pe listă
+            </button>
+          </>
+        ) : (
+          <>
+            <p>Golești toată lista? Rețetele se debifează.</p>
+            <button type="button" className="button button--primary button--wide" disabled={busy} onClick={() => void finish(false)}>
+              Golește lista
+            </button>
+          </>
+        )}
+        <button type="button" className="button button--quiet button--wide" disabled={busy} onClick={() => setAsking(false)}>
+          Renunță
+        </button>
+      </div>
+    )
+  }
+
+  // Nothing is left to decide when everything to buy was ticked.
+  const needsAnswer = !shopped || left > 0
+
   return (
     <div className="finish">
-      <button type="button" className="button button--primary button--wide" disabled={!canFinish || busy} onClick={() => void finish()}>
-        Am terminat cumpărăturile
+      <button
+        type="button"
+        className={shopped ? 'button button--primary button--wide' : 'button button--wide'}
+        disabled={busy}
+        onClick={() => (needsAnswer ? setAsking(true) : void finish(true))}
+      >
+        {shopped ? 'Am terminat cumpărăturile' : 'Golește lista'}
       </button>
-      <p className="hint">Ce ai bifat se mută în istoric. Restul rămâne pe listă.</p>
+      <p className="hint">
+        {shopped
+          ? 'Ce ai bifat se mută în istoric, iar rețetele se debifează.'
+          : 'Scoate toate rețetele și produsele de pe listă.'}
+      </p>
     </div>
   )
 }

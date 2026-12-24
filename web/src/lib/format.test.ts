@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { foldForSearch, formatAmount, formatDecimal, formatFraction, formatListAmount, hostLabel } from './format'
+import { countOf, foldForSearch, formatAmount, formatDecimal, formatFraction, formatListAmount, hostLabel } from './format'
 
 describe('formatDecimal', () => {
   it('uses the Romanian decimal comma and thousands point', () => {
@@ -79,5 +79,21 @@ describe('formatListAmount', () => {
 
   it('falls back to the code for a unit it has no label for', () => {
     expect(formatListAmount(2, 'cutie', units)).toBe('2 cutie')
+  })
+})
+
+describe('countOf', () => {
+  it('counts the Romanian way', () => {
+    const count = (n: number) => countOf(n, 'produs', 'produse')
+    expect([1, 2, 19, 20, 101, 119, 120, 200].map(count)).toEqual([
+      'un produs',
+      '2 produse',
+      '19 produse',
+      '20 de produse',
+      '101 produse',
+      '119 produse',
+      '120 de produse',
+      '200 de produse',
+    ])
   })
 })

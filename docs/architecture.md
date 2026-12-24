@@ -1,6 +1,6 @@
 # Architecture
 
-> **Status: partly built.** This describes the target system, tied to the entries in [decisions.md](decisions.md). Built: the schema and access rules, sign-in, the recipe list and the recipe page, and the shopping list with live sync, offline ticks and trip history. Also built: the recipe history. Not built: recipe import, notes, the scheduled export. Which of the built parts are published, and which only run locally, is in the [roadmap](roadmap.md).
+> **Status: partly built.** This describes the target system, tied to the entries in [decisions.md](decisions.md). Built: the schema and access rules, sign-in, the recipe list and the recipe page, and the shopping list with live sync, offline ticks and trip history. Also built: the recipe history and the recipe editor. Not built: recipe import, notes, the scheduled export. Which of the built parts are published, and which only run locally, is in the [roadmap](roadmap.md).
 
 ## Overview
 
@@ -26,18 +26,19 @@ There is no server of our own. The browser talks to Supabase directly, and row-l
 | Ingredients | One shared catalog that every recipe line points to, and a fixed list of units | D6, D11 |
 | Shopping list | One running list, synced live, usable offline | D7, D13, D14 |
 | Recipe history | Read from the finished shopping lists, not logged by hand | D15 |
+| Recipe editing | One database function saves a recipe whole and keeps what it replaced | D16 |
 | Data safety | Soft delete, trip history, scheduled export | D8 |
 
 ## Data model
 
-Everything down to `recipe_use_totals` exists. `recipe_notes`, `cook_log` and `imports` arrive with their phases.
+Everything down to `recipe_revisions` exists, and so does `imports`, though nothing writes to it yet. `recipe_notes` and `cook_log` arrive with their phase.
 
 | Table | Holds |
 |---|---|
 | `members` | The allow-listed accounts. Every access rule checks it through `is_member()`. Rows are added by hand, never from the repo, and no API role can read the table. |
 | `units` | The units a recipe line may use, with singular and plural Romanian labels. Mass and volume units carry a general conversion (kg to g, `lingură` to 15 ml). Counted units (`cățel`, `felie`, `conservă`) do not. Changed only by migrations. |
 | `recipes` | Title, description, source URL and name, video URL, image, servings, steps (ordered list, each with an optional group heading), status `draft` or `published`. |
-| `recipe_ingredients` | One line of a recipe: catalog ingredient, quantity and unit as shown, a note ("tocat mărunt"), an optional group heading, and the source's original text. |
+| `recipe_ingredients` | One line of a recipe: catalog ingredient, quantity and unit as shown, a note ("tocat mărunt"), an optional group heading, and the source's original text. A line that a later save replaced stays in the table with `deleted_at` set. |
 | `ingredients` | The catalog. Romanian name, other names it is known by, store section, base unit, whether it is a cupboard staple. |
 | `ingredient_units` | Per-ingredient conversions to the base unit: one `conservă` of black beans is 400 g. |
 | `store_sections` | Departments of the store, in walking order. Holds a provisional list until the owner supplies the Carrefour Brăila order. |
@@ -47,9 +48,10 @@ Everything down to `recipe_use_totals` exists. `recipe_notes`, `cook_log` and `i
 | `shopping_list_lines` (view) | List rows with the product name, section, staple flag, recipe title and the quantity in the base unit. The app reads the list through it. |
 | `recipe_uses` (view) | One row for each recipe on each finished list. Read from `list_items` and `shopping_trips`: nothing is stored for it. |
 | `recipe_use_totals` (view) | For each recipe: how many finished lists it was on, and when the last was. |
+| `recipe_revisions` | The recipe and its lines as they were before each save that changed it. Written by `save_recipe()`, never changed afterwards. |
 | `recipe_notes` | Free-text notes on a recipe, with author and date. |
 | `cook_log` | A recipe and the date it was cooked. |
-| `imports` | An import request: the input, its status, any error, and the draft it produced. |
+| `imports` | An import request: the link or text that was pasted, how far the reading got, any error in words for the person, the recipe that was read (as JSON, in the editor's shape), what the reading cost, and the recipe it became once saved. |
 
 Every table that holds something a person typed has a `deleted_at` column. Deleting sets it. Nothing is removed from the database by the app, and no API role is granted DELETE.
 
@@ -74,7 +76,9 @@ The catalog is what makes one ingredient one line on the shopping list.
    - **YouTube URL:** title, description and channel from the YouTube Data API, plus the written recipe if the description links to one.
    - **Pasted text:** used as given.
 3. One Claude call turns the material into a recipe in a fixed JSON shape: Romanian, metric, numbered steps, ingredients mapped to the catalog. The source's original quantities are kept in the output.
-4. The result is saved as a draft and appears on the phone for review. Saving the review publishes it.
+4. The result is written to the `imports` row and opens in the recipe editor for review. Nothing is a recipe until a person saves it there: `save_recipe()` then creates the recipe, as a draft or published, together with any new catalog products the person confirmed.
+
+The function works as the member who called it, with that member's own access, so it holds no database key of its own.
 
 The function does only network waiting, so it stays inside the free plan's limits of 150 seconds per run and 2 seconds of CPU time.
 
@@ -115,6 +119,17 @@ Only ticks work with no signal. Adding, removing and finishing need a connection
 - "Istoric cumpărături" lists every finished or emptied list: what was bought, and under "Nebifate" what was not. Nothing can be changed there.
 
 **Repeating is harmless.** The phone picks the id of a new batch and of a new trip, so a request that is sent again after a lost reply does not add a recipe or file a trip twice. A tick only ever says "this row is ticked" or "this row is not".
+
+## Editing recipes
+
+"Editează" on a recipe page, and "+" next to the search on the recipe list, open the same editor. The review of an imported draft will use it too.
+
+- **Saving.** The editor sends the recipe to `save_recipe()`, which creates or changes it in one step (D16). A field that is left out keeps its value, which is how a draft is published without resending it.
+- **What a save keeps.** The lines it takes away are retired, not deleted. The recipe as it stood before is stored in `recipe_revisions`. There is no screen for earlier versions yet.
+- **Products.** An ingredient is picked from the catalog by typing. A product the catalog does not have is added from the same place, with its section, base unit and whether it is a cupboard staple, and is created by the same save.
+- **Section titles.** A title such as "Pentru sos" is an item of its own between the lines or steps it heads. On save it becomes the group of everything under it, down to the next title.
+- **Leaving.** With unsaved changes, leaving the editor asks first. Removing a line or a step can be undone from the toast.
+- Saving needs a connection. Edits are not queued offline (D13).
 
 ## Recipe history
 

@@ -8,6 +8,8 @@ Where the project is, what comes next, and a dated history. The reasoning behind
 
 **Phase 2, the shopping list, is published.** It was tested on a computer against a local database. On the live site it has been checked only up to the sign-in screen, so the first real use on the phones is still a test: a tick on one phone showing on the other, and ticking with no signal. Still to come in this phase: the store's walking order, the scheduled export and the cutover.
 
+**Phase 3 has started.** The recipe editor is published: a recipe can be corrected or written in by hand. Importing from a link is not built yet and waits for the two API keys.
+
 ## Owner setup
 
 Only the owner can do these. None of the values go in the repo.
@@ -69,9 +71,10 @@ The new app is published under `/app/` on lilasi.eu while the legacy site stays 
 
 ### Phase 3 — Adding recipes from the phone
 
-- [ ] Import function: blog link, YouTube link, pasted text
-- [ ] Review screen: correct the draft, confirm new catalog ingredients, publish
-- [ ] Edit an existing recipe
+- [x] Edit an existing recipe, or write one in by hand, with what each save replaced kept (D16)
+- [x] The `imports` table
+- [ ] Import function: blog link, YouTube link, pasted text. Waits for the two API keys in "Owner setup", and starts with the Phase 0 import spike.
+- [ ] Review screen: the import's result opened in the editor, new catalog ingredients confirmed, publish
 
 ### Phase 4 — Keeping track
 
@@ -104,4 +107,5 @@ Found while converting. The recipes were moved as they are; none of this was "fi
 - **2026-12-24** — Finishing a shop now closes the whole list (D14), after the owner found the recipes still marked at the end of a first week. Tried locally in a browser at phone width: keeping and dropping unticked lines, no question when everything is ticked, emptying a list with nothing ticked, undo for each, and the history showing what was bought and what was not.
 - **2026-12-24** — Recipe history added (D15), on the owner's question of when a recipe was last chosen. It shows on the recipe page, under each title in the recipe list and on each shop in the history. Tried locally at phone width, including a list finished and undone.
 - **2026-12-24** — The recipe list can be ordered by name or by last use, in either direction, on the owner's request. Each phone remembers its choice. Tried locally at phone width: the four orders over the 27 recipes, together with the search, and the choice kept across pages and a reload.
+- **2026-12-24** — Recipe editor published (D16), with the `save_recipe` function, recipe revisions and the `imports` table pushed to the hosted project on the owner's go-ahead. Tried locally at phone width: changing a recipe, a new catalog product, a recipe written in by hand, the refusals, and what a save writes to the database. 125 database tests and 71 unit tests.
 - **Before** — Static site with 27 recipes in `recipes.json`, added by a local script and a hand-pasted LLM prompt. See the git log.

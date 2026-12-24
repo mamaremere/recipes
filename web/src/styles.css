@@ -355,7 +355,8 @@ img {
 }
 
 .signin__dev input,
-.search {
+.search,
+.input {
   width: 100%;
   min-height: var(--tap);
   padding: 0 14px;
@@ -390,6 +391,31 @@ img {
   color: var(--text);
   /* 16px or more, or iOS zooms the page when the picker is opened. */
   font: inherit;
+}
+
+.search-row {
+  display: flex;
+  gap: 8px;
+}
+
+.search-row .search {
+  flex: 1;
+  min-width: 0;
+}
+
+.search-row__add {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--tap);
+  min-height: var(--tap);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--accent);
+  font-size: 1.7rem;
+  line-height: 1;
+  text-decoration: none;
 }
 
 /* Recipe list -------------------------------------------------------------- */
@@ -474,6 +500,13 @@ img {
 }
 
 /* Recipe page -------------------------------------------------------------- */
+
+.recipe__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
 
 .back-link {
   display: inline-flex;
@@ -940,3 +973,230 @@ img {
     grid-template-columns: 1fr 1fr;
   }
 }
+
+/* Recipe editor ------------------------------------------------------------ */
+
+textarea.input {
+  display: block;
+  padding: 10px 14px;
+  line-height: 1.45;
+  resize: vertical;
+}
+
+.input--short {
+  max-width: 120px;
+}
+
+a.button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+
+.field {
+  display: block;
+  margin-top: 12px;
+}
+
+.field__label {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
+.editor__more {
+  margin-top: 8px;
+}
+
+.editor__more summary {
+  display: flex;
+  align-items: center;
+  min-height: var(--tap);
+  color: var(--accent);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.edit-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.edit-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 12px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.edit-card .hint {
+  margin: 0;
+}
+
+.edit-card__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.edit-card__product {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.edit-card__badge {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 0.75rem;
+}
+
+.edit-card__number {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--muted);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.edit-card__amount {
+  display: grid;
+  grid-template-columns: 1fr 1.3fr;
+  gap: 8px;
+}
+
+.edit-card__new {
+  padding: 2px 0 2px 12px;
+  border-left: 3px solid var(--accent);
+}
+
+.picker {
+  flex: 1;
+  min-width: 0;
+}
+
+.picker__cancel {
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.edit-heading {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.edit-heading .input {
+  font-weight: 600;
+}
+
+.row-tools {
+  flex: none;
+  display: flex;
+}
+
+.row-tools button {
+  width: 38px;
+  height: 44px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--muted);
+  font-size: 1.25rem;
+  cursor: pointer;
+}
+
+.row-tools button:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.edit-add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--tap);
+}
+
+.check input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  accent-color: var(--accent);
+}
+
+.form-problem {
+  margin: 20px 0 0;
+  padding: 10px 14px;
+  border: 1px solid var(--danger);
+  border-radius: var(--radius);
+  color: var(--danger);
+}
+
+.editor__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 20px;
+}
+
+/* Sits above the tab bar, wherever the page is scrolled to. */
+.leave-guard {
+  position: fixed;
+  inset: auto 12px calc(84px + env(safe-area-inset-bottom));
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 696px;
+  margin: 0 auto;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: 0 8px 30px rgb(0 0 0 / 0.25);
+}
+
+.leave-guard p {
+  margin: 0 0 4px;
+  font-weight: 600;
+}
+

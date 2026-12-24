@@ -5,7 +5,27 @@ export type Database = {
   
   "public": {
           Tables: {
-            "ingredient_units": {
+            "imports": {
+                  Row: {
+                    "created_at": string,"created_by": string | null,"deleted_at": string | null,"error": string | null,"id": string,"recipe_id": string | null,"result": Json | null,"source_text": string | null,"source_url": string | null,"status": string,"updated_at": string,"usage": Json | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by"?: string | null,"deleted_at"?: string | null,"error"?: string | null,"id"?: string,"recipe_id"?: string | null,"result"?: Json | null,"source_text"?: string | null,"source_url"?: string | null,"status"?: string,"updated_at"?: string,"usage"?: Json | null
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string | null,"deleted_at"?: string | null,"error"?: string | null,"id"?: string,"recipe_id"?: string | null,"result"?: Json | null,"source_text"?: string | null,"source_url"?: string | null,"status"?: string,"updated_at"?: string,"usage"?: Json | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "imports_recipe_id_fkey"
+      columns: ["recipe_id"]
+isOneToOne: false
+      referencedRelation: "recipes"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"ingredient_units": {
                   Row: {
                     "created_at": string,"ingredient_id": string,"to_base": number,"unit_code": string
                   }
@@ -129,14 +149,14 @@ isOneToOne: false
                   ]
                 },"recipe_ingredients": {
                   Row: {
-                    "created_at": string,"group_label": string | null,"id": string,"ingredient_id": string,"note": string | null,"original_text": string | null,"position": number,"quantity": number | null,"recipe_id": string,"unit_code": string | null,"updated_at": string
+                    "created_at": string,"deleted_at": string | null,"group_label": string | null,"id": string,"ingredient_id": string,"note": string | null,"original_text": string | null,"position": number,"quantity": number | null,"recipe_id": string,"unit_code": string | null,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"group_label"?: string | null,"id"?: string,"ingredient_id": string,"note"?: string | null,"original_text"?: string | null,"position": number,"quantity"?: number | null,"recipe_id": string,"unit_code"?: string | null,"updated_at"?: string
+                    "created_at"?: string,"deleted_at"?: string | null,"group_label"?: string | null,"id"?: string,"ingredient_id": string,"note"?: string | null,"original_text"?: string | null,"position": number,"quantity"?: number | null,"recipe_id": string,"unit_code"?: string | null,"updated_at"?: string
                   }
                   Update: {
-                    "created_at"?: string,"group_label"?: string | null,"id"?: string,"ingredient_id"?: string,"note"?: string | null,"original_text"?: string | null,"position"?: number,"quantity"?: number | null,"recipe_id"?: string,"unit_code"?: string | null,"updated_at"?: string
+                    "created_at"?: string,"deleted_at"?: string | null,"group_label"?: string | null,"id"?: string,"ingredient_id"?: string,"note"?: string | null,"original_text"?: string | null,"position"?: number,"quantity"?: number | null,"recipe_id"?: string,"unit_code"?: string | null,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -157,6 +177,26 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "units"
       referencedColumns: ["code"]
+    }
+                  ]
+                },"recipe_revisions": {
+                  Row: {
+                    "id": string,"recipe_id": string,"saved_at": string,"saved_by": string | null,"snapshot": NonNullable<Json>
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "id"?: string,"recipe_id": string,"saved_at"?: string,"saved_by"?: string | null,"snapshot": NonNullable<Json>
+                  }
+                  Update: {
+                    "id"?: string,"recipe_id"?: string,"saved_at"?: string,"saved_by"?: string | null,"snapshot"?: NonNullable<Json>
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "recipe_revisions_recipe_id_fkey"
+      columns: ["recipe_id"]
+isOneToOne: false
+      referencedRelation: "recipes"
+      referencedColumns: ["id"]
     }
                   ]
                 },"recipes": {
@@ -333,6 +373,9 @@ isOneToOne: false
                            },
 "is_member":
 { Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"save_recipe":
+{ Args: { "p_recipe": Json,"p_recipe_id": string }; Returns: string
                            },
 "to_base_quantity":
 { Args: { "p_ingredient_id": string,"p_quantity": number,"p_unit_code": string }; Returns: number

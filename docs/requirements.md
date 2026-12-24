@@ -15,7 +15,8 @@ Two people in one household, almost always on their iPhones. Nobody else needs a
 - The source is kept: the link, and the name of the site or channel.
 - When the recipe has a video, the recipe page shows it.
 - The recipe list can be ordered by name or by when each recipe was last chosen, in either direction. Each phone remembers the order it was left on.
-- Any recipe can be corrected by hand. **(assumed)**
+- Any recipe can be corrected by hand, and a recipe can be written in by hand. **(assumed)**
+- Correcting a recipe does not lose what it said before.
 
 ## Adding recipes
 

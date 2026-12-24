@@ -69,6 +69,7 @@ Notes that save time:
 
 - The Supabase CLI is version 3. It uses `--remote` for the hosted project (never `--local` or `--linked`) and refuses hosted changes until they are approved with `--yes`. Run `npx supabase skill display` for its own guide before a command you have not used here.
 - The hosted project is linked on this machine, so `--remote` alone targets it. The link lives in the git-ignored `supabase/.temp/`; on a fresh clone run `npx supabase link <project-ref>` first. A read of the hosted database is `npx supabase db query --remote --read-only "…"`. It runs as a read-only role that may not call the app's functions or read through the view.
+- Run `npx supabase migration new <name>` as a command of its own. Chained after a command that used a heredoc, it created the file and then waited for input without returning.
 - On Windows, give `supabase db query` its SQL on one line. A line break ends the argument, and the CLI then reports an empty query.
 - The local ports are moved off the defaults (543xx to 553xx) because another Supabase project runs on this machine.
 - In Git Bash, a value such as `APP_BASE=/app/` is rewritten into a Windows path. Prefix a local sub-path build with `MSYS2_ENV_CONV_EXCL=APP_BASE`.

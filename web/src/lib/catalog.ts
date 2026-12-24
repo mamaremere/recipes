@@ -25,3 +25,33 @@ async function fetchCatalog() {
 export function useCatalog() {
   return useQuery({ queryKey: ['catalog'], queryFn: fetchCatalog, staleTime: 60 * 60 * 1000 })
 }
+
+async function fetchSections() {
+  const { data, error } = await supabase
+    .from('store_sections')
+    .select('id, name, position')
+    .is('deleted_at', null)
+    .order('position')
+  if (error) throw error
+  return data
+}
+
+/** The store's departments in walking order, for placing a new product. */
+export function useSections() {
+  return useQuery({ queryKey: ['sections'], queryFn: fetchSections, staleTime: 60 * 60 * 1000 })
+}
+
+/** Units in the order a person looks for them: weights and volumes, spoons, then counted things. */
+const UNIT_ORDER = [
+  'g', 'kg', 'ml', 'l', 'lingurita', 'lingura', 'buc', 'catel', 'capatana',
+  'felie', 'fir', 'tulpina', 'legatura', 'conserva', 'cana',
+]
+
+export function orderedUnits(units: ReadonlyMap<string, UnitLabel>): UnitLabel[] {
+  const place = (code: string) => {
+    const index = UNIT_ORDER.indexOf(code)
+    return index === -1 ? UNIT_ORDER.length : index
+  }
+  return [...units.values()].sort((a, b) => place(a.code) - place(b.code) || a.code.localeCompare(b.code))
+}
+

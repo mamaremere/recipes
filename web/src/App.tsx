@@ -4,6 +4,7 @@ import { Shell } from './components/Shell'
 import { StatusScreen } from './components/StatusScreen'
 import { useAuth, useIsMember } from './lib/auth'
 import { NoAccessPage } from './pages/NoAccessPage'
+import { RecipeEditPage } from './pages/RecipeEditPage'
 import { RecipeListPage } from './pages/RecipeListPage'
 import { RecipePage } from './pages/RecipePage'
 import { ShoppingListPage } from './pages/ShoppingListPage'
@@ -17,7 +18,9 @@ const router = createHashRouter([
     element: <Shell />,
     children: [
       { index: true, element: <RecipeListPage /> },
+      { path: 'retete/noua', element: <RecipeEditPage /> },
       { path: 'retete/:id', element: <RecipePage /> },
+      { path: 'retete/:id/editeaza', element: <RecipeEditPage /> },
       { path: 'lista', element: <ShoppingListPage /> },
       { path: 'lista/istoric', element: <TripsPage /> },
       { path: '*', element: <StatusScreen title="Pagina nu există" inline /> },

@@ -41,14 +41,19 @@ export function RecipeListPage() {
 
   return (
     <>
-      <input
-        type="search"
-        className="search"
-        placeholder="Caută o rețetă"
-        aria-label="Caută o rețetă"
-        value={search}
-        onChange={(event) => setSearch(event.target.value)}
-      />
+      <div className="search-row">
+        <input
+          type="search"
+          className="search"
+          placeholder="Caută o rețetă"
+          aria-label="Caută o rețetă"
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+        />
+        <Link to="/retete/noua" className="search-row__add" aria-label="Adaugă o rețetă">
+          +
+        </Link>
+      </div>
       <label className="sort">
         <span className="sort__label">Ordonează după</span>
         <select value={order} onChange={(event) => chooseOrder(event.target.value as RecipeOrder)}>

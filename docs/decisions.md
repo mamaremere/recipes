@@ -139,6 +139,15 @@ Each entry records one choice, why it was made, and what was turned down. New en
 - **Why:** The list already records it, for every recipe, without anyone doing anything. A log that has to be filled in by hand is forgotten on exactly the busy weeks.
 - **Cost:** It records choosing, not cooking. A recipe cooked from what was already in the house leaves no trace, and one that was bought for but never cooked still counts. A button to mark a recipe as cooked can be added on top if that turns out to matter.
 
+## D16 — A recipe is saved whole, and every save keeps what it replaced
+
+- **Date:** 2026-12-24 · **Status:** Accepted 2026-12-24 (implementation choice, follows D8)
+- **Context:** Phase 3 needs recipes to be edited, by hand and when an imported draft is reviewed. A recipe is a row plus its ingredient lines. Saved as separate requests, an edit could stop halfway on a poor connection. And no API role may delete, so a line cannot simply be removed.
+- **Decision:** One database function, `save_recipe()`, creates or changes a recipe in a single step, and adds any catalog products the recipe brings with it. The lines a save takes away are retired with `deleted_at`. Before it changes an existing recipe, it stores the recipe and its lines as they were in `recipe_revisions`.
+- **Why:** Either the whole edit lands or none of it does. And an edit loses nothing, which is the promise D8 already makes for deletions.
+- **Not built:** A screen that shows or restores earlier versions. The data is kept so one can be added, and so a bad edit can be put right by hand until then.
+- **Turned down:** Saving from the app with one request per table, which can leave a recipe half changed. Changing lines in place, which keeps no trace of what they said.
+
 ---
 
 ## Still open

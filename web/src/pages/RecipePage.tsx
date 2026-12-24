@@ -36,9 +36,14 @@ export function RecipePage() {
 
   return (
     <article className="recipe">
-      <Link to="/" className="back-link">
-        ‹ Toate rețetele
-      </Link>
+      <div className="recipe__top">
+        <Link to="/" className="back-link">
+          ‹ Toate rețetele
+        </Link>
+        <Link to={`/retete/${recipe.id}/editeaza`} className="back-link">
+          Editează
+        </Link>
+      </div>
       <h1>{recipe.title}</h1>
 
       <p className="recipe__meta">

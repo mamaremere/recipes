@@ -1,0 +1,10 @@
+{
+  "name": "Rețete",
+  "short_name": "Rețete",
+  "lang": "ro",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "background_color": "#f7f4ee",
+  "theme_color": "#f7f4ee"
+}

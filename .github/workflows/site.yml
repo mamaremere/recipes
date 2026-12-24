@@ -1,0 +1,86 @@
+# Checks the web app on every push, and publishes lilasi.eu from main.
+#
+# What gets published: the legacy static site at the root, and the new app
+# under /app/. See docs/roadmap.md for when the app takes over the root.
+#
+# Publishing is skipped until the repository has both of these set under
+# Settings → Secrets and variables → Actions → Variables:
+#   SUPABASE_URL              the project URL
+#   SUPABASE_PUBLISHABLE_KEY  the publishable key (safe to expose; access is
+#                             decided by row-level security, not by this key)
+# and Settings → Pages → Source is set to "GitHub Actions".
+
+name: Site
+
+on:
+  push:
+  workflow_dispatch:
+
+concurrency:
+  group: site-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Typecheck and test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+
+  build:
+    name: Build the site
+    needs: check
+    if: github.ref == 'refs/heads/main' && vars.SUPABASE_URL != '' && vars.SUPABASE_PUBLISHABLE_KEY != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+        working-directory: web
+      - run: npm run build
+        working-directory: web
+        env:
+          APP_BASE: /app/
+          VITE_SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          VITE_SUPABASE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
+      - name: Assemble the legacy site and the app
+        run: |
+          mkdir -p _site/app
+          cp index.html scripts.js styles.css recipes.json favicon.ico CNAME _site/
+          cp -r web/dist/. _site/app/
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+  deploy:
+    name: Publish to GitHub Pages
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

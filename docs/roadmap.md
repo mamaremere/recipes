@@ -1,0 +1,87 @@
+# Roadmap
+
+Where the project is, what comes next, and a dated history. The reasoning behind each phase is in [decisions.md](decisions.md).
+
+## Now
+
+**Phase 1 is built and runs locally. It is not deployed.** The recipe book works against a local Supabase with the 27 legacy recipes in it. Getting it onto the phones waits on the owner's setup below. The two Phase 0 spikes are still open.
+
+## Owner setup
+
+Only the owner can do these. None of the values go in the repo.
+
+To put Phase 1 on the phones:
+
+- [ ] Sign the Supabase CLI in on this machine: `npx supabase login`
+- [ ] Say which Supabase project is the one for this app, so the schema and the 27 recipes can be pushed to it
+- [ ] Create a Google OAuth client in Google Cloud Console. Its redirect address is `https://<project-ref>.supabase.co/auth/v1/callback`
+- [ ] In the Supabase dashboard, under Authentication: turn the Google provider on with that client, turn the Email provider off, and set the site URL to `https://www.lilasi.eu/app/`
+- [ ] Add the two allowed Google accounts to `members` in the dashboard's SQL editor: `insert into public.members (email) values ('first@…'), ('second@…');`
+- [ ] In the GitHub repo settings, add the Actions variables `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`, and set Pages → Source to "GitHub Actions"
+
+For later phases:
+
+- [ ] Claude API key, with a monthly spend limit (recipe import)
+- [ ] YouTube Data API key (recipe import)
+- [ ] The Carrefour Brăila departments in walking order (shopping list)
+
+## Phases
+
+### Phase 0 — Decide and de-risk
+
+- [x] Write down requirements, proposed architecture and decisions
+- [x] Owner answers the open questions; proposed decisions become accepted
+- [ ] **Spike: import from a server.** From a Supabase Edge Function, try the two named blogs and five of the existing YouTube recipes. Record what could be read, and what one import costs. Needs the hosted project and the two API keys.
+- [ ] **Spike: sign-in on the phones.** Google sign-in inside the home-screen app on both iPhones, including staying signed in after a week. Needs Phase 1 deployed.
+
+### Phase 1 — Foundation
+
+The new app is published under `/app/` on lilasi.eu while the legacy site stays at the root. The legacy site already turns ticked recipes into a shopping list, so replacing it before Phase 2 ships would take a feature away.
+
+- [x] Schema and access rules, with database tests
+- [x] Sign-in screen, and a "no access" screen for accounts that are not on the list
+- [x] Recipe list with search, and recipe page: ingredients, numbered steps, source, video
+- [x] The 27 legacy recipes converted, with an ingredient catalog of 145 products
+- [x] Workflow that checks every push and publishes the site
+- [ ] Schema and recipes pushed to the hosted Supabase project
+- [ ] Google sign-in configured and tried
+- [ ] First deploy to `https://www.lilasi.eu/app/`
+- [ ] Home-screen icon
+- [ ] Owners review the catalog's judgement calls (top of `scripts/legacy/catalog.mjs`)
+
+### Phase 2 — Shopping list
+
+- [ ] Store sections in Carrefour Brăila walking order (needs the owner's list)
+- [ ] Select recipes, merged list grouped by section, recipes shown per line
+- [ ] Live sync between phones, hand-typed items, staples block
+- [ ] Offline cache and queued ticks
+- [ ] Undo, "Finish shopping", trip history
+- [ ] Scheduled export of the database
+- [ ] Cut over: the new app moves to the root of lilasi.eu and the legacy files are retired
+
+### Phase 3 — Adding recipes from the phone
+
+- [ ] Import function: blog link, YouTube link, pasted text
+- [ ] Review screen: correct the draft, confirm new catalog ingredients, publish
+- [ ] Edit an existing recipe
+
+### Phase 4 — Keeping track
+
+- [ ] Notes on a recipe
+- [ ] Cook log with dates
+
+## Known issues in the legacy data
+
+Found while converting. The recipes were moved as they are; none of this was "fixed" by guessing.
+
+- **Six recipes point at YouTube videos that no longer exist:** Honey Chicken, Spiced Chicken Burrito Bowls, Mongolian Beef Stir Fry, Kung Pao Chicken, Teriyaki Chicken and Miso Glazed Salmon. Their text is intact. The app shows a note where the video would be.
+- **"Ouă Benedict" lists 280 ml of butter**, which is an odd unit for butter and may be a transcription slip.
+- **Two recipes measure in cups** ("Clătite pufoase": 1¼ căni of flour; "Chicken Fajita Rice Bowl": 2 căni of brown rice). They are shown in cups until someone converts them.
+- **Ten recipe titles are still in English** ("Honey Chicken Meal Prep", "Cajun Chicken Wraps").
+
+## History
+
+- **2026-12-24** — Project docs created. Architecture proposed: Supabase backend, static React app on GitHub Pages, Claude for recipe import. Nothing built yet.
+- **2026-12-24** — Owner accepted the architecture (D1 to D10): everything private, a dedicated Supabase project, shopping list before import, Gemini allowed as a YouTube fallback.
+- **2026-12-24** — Phase 1 built and verified locally: schema with 27 passing database tests, the app with 15 passing unit tests, and the legacy recipes converted (27 recipes, 223 steps, 436 ingredient lines, 145 catalog products). Not deployed.
+- **Before** — Static site with 27 recipes in `recipes.json`, added by a local script and a hand-pasted LLM prompt. See the git log.

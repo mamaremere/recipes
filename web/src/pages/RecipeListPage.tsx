@@ -1,0 +1,80 @@
+import { useMemo, useState } from 'react'
+import { Link } from 'react-router'
+import { StatusScreen } from '../components/StatusScreen'
+import { foldForSearch } from '../lib/format'
+import { useRecipes, type RecipeSummary } from '../lib/recipes'
+import { isMissingVideoThumbnail, youtubeId, youtubeThumbnail } from '../lib/youtube'
+
+export function RecipeListPage() {
+  const recipes = useRecipes()
+  const [search, setSearch] = useState('')
+
+  const visible = useMemo(() => {
+    const needle = foldForSearch(search.trim())
+    const all = recipes.data ?? []
+    return needle === '' ? all : all.filter((recipe) => foldForSearch(recipe.title).includes(needle))
+  }, [recipes.data, search])
+
+  if (recipes.isPending) return <StatusScreen title="Se încarcă rețetele…" inline />
+  if (recipes.isError) {
+    return (
+      <StatusScreen
+        title="Nu am putut încărca rețetele"
+        detail="Verifică conexiunea la internet și încearcă din nou."
+        action={{ label: 'Încearcă din nou', onClick: () => void recipes.refetch() }}
+        inline
+      />
+    )
+  }
+  if (recipes.data.length === 0) return <StatusScreen title="Nu există încă nicio rețetă" inline />
+
+  return (
+    <>
+      <input
+        type="search"
+        className="search"
+        placeholder="Caută o rețetă"
+        aria-label="Caută o rețetă"
+        value={search}
+        onChange={(event) => setSearch(event.target.value)}
+      />
+      {visible.length === 0 ? (
+        <StatusScreen title="Nicio rețetă găsită" detail={`Nimic nu se potrivește cu „${search.trim()}”.`} inline />
+      ) : (
+        <ul className="recipe-list">
+          {visible.map((recipe) => (
+            <li key={recipe.id}>
+              <RecipeCard recipe={recipe} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
+  )
+}
+
+function RecipeCard({ recipe }: { recipe: RecipeSummary }) {
+  const videoId = youtubeId(recipe.video_url)
+  const image = recipe.image_url ?? (videoId ? youtubeThumbnail(videoId, 'list') : null)
+  // An image that fails, or that YouTube swapped for its "video removed" placeholder.
+  const [broken, setBroken] = useState(false)
+
+  return (
+    <Link to={`/retete/${recipe.id}`} className="recipe-card">
+      {image && !broken ? (
+        <img
+          src={image}
+          alt=""
+          loading="lazy"
+          onLoad={(event) => {
+            if (isMissingVideoThumbnail(event.currentTarget)) setBroken(true)
+          }}
+          onError={() => setBroken(true)}
+        />
+      ) : (
+        <span className="recipe-card__blank" aria-hidden="true" />
+      )}
+      <span className="recipe-card__title">{recipe.title}</span>
+    </Link>
+  )
+}

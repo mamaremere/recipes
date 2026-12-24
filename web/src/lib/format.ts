@@ -1,0 +1,55 @@
+export interface UnitLabel {
+  code: string
+  singular: string
+  plural: string
+}
+
+const FRACTIONS: Record<string, string> = {
+  '0.25': '¼',
+  '0.5': '½',
+  '0.75': '¾',
+}
+
+/** Measured units read as decimals ("7,5 ml"); counted ones as fractions ("½ ceapă"). */
+const METRIC_UNITS = new Set(['g', 'kg', 'ml', 'l'])
+
+const numberFormat = new Intl.NumberFormat('ro-RO', { maximumFractionDigits: 2 })
+
+/** Romanian decimals: 7.5 → "7,5", 1500 → "1.500". */
+export function formatDecimal(quantity: number): string {
+  return numberFormat.format(quantity)
+}
+
+/** Quarters as glyphs: 0.5 → "½", 1.25 → "1¼". Anything else falls back to a decimal. */
+export function formatFraction(quantity: number): string {
+  const whole = Math.trunc(quantity)
+  const glyph = FRACTIONS[String(Number((quantity - whole).toFixed(3)))]
+  if (!glyph) return formatDecimal(quantity)
+  return whole === 0 ? glyph : `${whole}${glyph}`
+}
+
+/** "2 căței", "½ lingură", "7,5 ml". Empty when the line has no quantity. */
+export function formatAmount(quantity: number | null, unit: UnitLabel | null): string {
+  if (quantity === null || unit === null) return ''
+  const number = METRIC_UNITS.has(unit.code) ? formatDecimal(quantity) : formatFraction(quantity)
+  return `${number} ${quantity > 1 ? unit.plural : unit.singular}`
+}
+
+/** Lower-case and without diacritics, so "tocanita" finds "Tocăniță". */
+export function foldForSearch(text: string): string {
+  return text
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLowerCase()
+    // Dotless i has no decomposition, so it is folded by hand.
+    .replaceAll('ı', 'i')
+}
+
+/** "youtube.com" for a YouTube link: a readable name for a source without one. */
+export function hostLabel(url: string): string {
+  try {
+    return new URL(url).hostname.replace(/^www\./, '')
+  } catch {
+    return url
+  }
+}

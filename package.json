@@ -1,0 +1,17 @@
+{
+  "name": "lilasi-recipes",
+  "private": true,
+  "description": "Tooling for the lilasi.eu database. The web app lives in web/.",
+  "scripts": {
+    "db:start": "supabase start -x studio,imgproxy,storage-api,logflare,vector,edge-runtime,supavisor,postgres-meta,realtime,mailpit",
+    "db:stop": "supabase stop",
+    "db:reset": "supabase db reset",
+    "db:test": "supabase test db",
+    "db:types": "supabase gen types --lang typescript --schema public > web/src/lib/database.types.ts",
+    "dev:setup": "node scripts/dev/setup-local.mjs",
+    "legacy:build": "node scripts/legacy/build-seed.mjs"
+  },
+  "devDependencies": {
+    "supabase": "^3.8.0"
+  }
+}

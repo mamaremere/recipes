@@ -131,6 +131,14 @@ Each entry records one choice, why it was made, and what was turned down. New en
 - **Turned down:** A separate reset button next to "finish", which is two buttons for one moment. Keeping leftovers without asking, which fills next week's list with lines that were simply not ticked.
 - **For copies of the app from before this change:** the database keeps unticked lines unless told otherwise, so an old copy that finishes a shop cannot make anything disappear.
 
+## D15 — Recipe history is read from the shopping list, not logged by hand
+
+- **Date:** 2026-12-24 · **Status:** Accepted 2026-12-24
+- **Context:** The owner asked where to see when a recipe was last chosen. The requirements had a cook log, planned as something to fill in after cooking.
+- **Decision:** A recipe counts as used when it was on a list that got finished. The date is the day that shop was finished. Two database views work this out from the list's own rows.
+- **Why:** The list already records it, for every recipe, without anyone doing anything. A log that has to be filled in by hand is forgotten on exactly the busy weeks.
+- **Cost:** It records choosing, not cooking. A recipe cooked from what was already in the house leaves no trace, and one that was bought for but never cooked still counts. A button to mark a recipe as cooked can be added on top if that turns out to matter.
+
 ---
 
 ## Still open

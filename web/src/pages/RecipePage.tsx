@@ -2,7 +2,8 @@ import { Link, useParams } from 'react-router'
 import { ListToggle } from '../components/ListToggle'
 import { StatusScreen } from '../components/StatusScreen'
 import { VideoEmbed, VideoGone } from '../components/VideoEmbed'
-import { formatAmount, hostLabel } from '../lib/format'
+import { formatAmount, hostLabel, timesOf } from '../lib/format'
+import { useRecipeUses } from '../lib/recipeHistory'
 import { groupConsecutive, useRecipe, type RecipeIngredient } from '../lib/recipes'
 import { youtubeId } from '../lib/youtube'
 
@@ -60,6 +61,7 @@ export function RecipePage() {
 
       <div className="recipe__actions">
         <ListToggle recipeId={recipe.id} title={recipe.title} variant="button" />
+        <LastUse recipeId={recipe.id} />
       </div>
 
       <section aria-labelledby="ingrediente">
@@ -92,6 +94,22 @@ export function RecipePage() {
         ))}
       </section>
     </article>
+  )
+}
+
+const dayFormat = new Intl.DateTimeFormat('ro-RO', { day: 'numeric', month: 'long', year: 'numeric' })
+
+/** When the recipe was last on a finished shopping list. */
+function LastUse({ recipeId }: { recipeId: string }) {
+  const { uses, loaded } = useRecipeUses()
+  if (!loaded) return null
+  const use = uses.get(recipeId)
+  if (!use) return <p className="recipe__uses">Încă nu a fost pe o listă încheiată.</p>
+  return (
+    <p className="recipe__uses">
+      Ultima dată pe listă: {dayFormat.format(new Date(use.lastAt))}
+      {use.times > 1 && ` · ${timesOf(use.times)}`}
+    </p>
   )
 }
 

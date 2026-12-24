@@ -1,10 +1,11 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { StatusScreen } from '../components/StatusScreen'
 import { useUnits } from '../lib/catalog'
 import { formatListAmount, type UnitLabel } from '../lib/format'
 import { useTrip, useTrips } from '../lib/list'
 import type { ListLine } from '../lib/listView'
+import { useTripRecipes, type TripRecipe } from '../lib/recipeHistory'
 
 const dateFormat = new Intl.DateTimeFormat('ro-RO', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
 const timeFormat = new Intl.DateTimeFormat('ro-RO', { hour: '2-digit', minute: '2-digit' })
@@ -12,6 +13,8 @@ const timeFormat = new Intl.DateTimeFormat('ro-RO', { hour: '2-digit', minute: '
 /** Past shops. Nothing here can be changed or removed. */
 export function TripsPage() {
   const trips = useTrips()
+  const tripIds = useMemo(() => (trips.data ?? []).map((trip) => trip.id), [trips.data])
+  const recipesByTrip = useTripRecipes(tripIds)
 
   return (
     <>
@@ -40,7 +43,7 @@ export function TripsPage() {
         <ul className="trips">
           {trips.data.map((trip) => (
             <li key={trip.id}>
-              <Trip id={trip.id} finishedAt={trip.finished_at} />
+              <Trip id={trip.id} finishedAt={trip.finished_at} recipes={recipesByTrip.get(trip.id) ?? []} />
             </li>
           ))}
         </ul>
@@ -49,7 +52,7 @@ export function TripsPage() {
   )
 }
 
-function Trip({ id, finishedAt }: { id: string; finishedAt: string }) {
+function Trip({ id, finishedAt, recipes }: { id: string; finishedAt: string; recipes: TripRecipe[] }) {
   // The items are fetched the first time the trip is opened.
   const [opened, setOpened] = useState(false)
   const trip = useTrip(id, opened)
@@ -59,8 +62,13 @@ function Trip({ id, finishedAt }: { id: string; finishedAt: string }) {
   return (
     <details className="trip" onToggle={(event) => event.currentTarget.open && setOpened(true)}>
       <summary>
-        <span className="trip__date">{dateFormat.format(when)}</span>
-        <span className="trip__time">{timeFormat.format(when)}</span>
+        <span className="trip__when">
+          <span className="trip__date">{dateFormat.format(when)}</span>
+          <span className="trip__time">{timeFormat.format(when)}</span>
+        </span>
+        {recipes.length > 0 && (
+          <span className="trip__recipes">{recipes.map((recipe) => recipe.title).join(' · ')}</span>
+        )}
       </summary>
       {opened && trip.isPending && <p className="hint">Se încarcă…</p>}
       {trip.isError && <p className="hint">Nu am putut încărca produsele. Verifică conexiunea la internet.</p>}

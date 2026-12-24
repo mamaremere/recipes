@@ -41,7 +41,8 @@ Two people in one household, almost always on their iPhones. Nobody else needs a
 ## Keeping track
 
 - Notes on a recipe: what was good, what was changed.
-- A log of the dates each recipe was cooked.
+- For each recipe: when it was last chosen for a shopping list, and how often. Each finished shop shows the recipes it was for. Nobody logs this by hand.
+- Maybe later: marking a recipe as cooked on a day when nothing was bought for it.
 
 ## Access
 

@@ -2,12 +2,14 @@ import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { ListToggle } from '../components/ListToggle'
 import { StatusScreen } from '../components/StatusScreen'
-import { foldForSearch } from '../lib/format'
+import { foldForSearch, formatSince } from '../lib/format'
+import { useRecipeUses } from '../lib/recipeHistory'
 import { useRecipes, type RecipeSummary } from '../lib/recipes'
 import { isMissingVideoThumbnail, youtubeId, youtubeThumbnail } from '../lib/youtube'
 
 export function RecipeListPage() {
   const recipes = useRecipes()
+  const { uses } = useRecipeUses()
   const [search, setSearch] = useState('')
 
   const visible = useMemo(() => {
@@ -45,7 +47,7 @@ export function RecipeListPage() {
         <ul className="recipe-list">
           {visible.map((recipe) => (
             <li key={recipe.id}>
-              <RecipeCard recipe={recipe} />
+              <RecipeCard recipe={recipe} lastUsedAt={uses.get(recipe.id)?.lastAt} />
             </li>
           ))}
         </ul>
@@ -54,7 +56,7 @@ export function RecipeListPage() {
   )
 }
 
-function RecipeCard({ recipe }: { recipe: RecipeSummary }) {
+function RecipeCard({ recipe, lastUsedAt }: { recipe: RecipeSummary; lastUsedAt: string | undefined }) {
   const videoId = youtubeId(recipe.video_url)
   const image = recipe.image_url ?? (videoId ? youtubeThumbnail(videoId, 'list') : null)
   // An image that fails, or that YouTube swapped for its "video removed" placeholder.
@@ -76,7 +78,10 @@ function RecipeCard({ recipe }: { recipe: RecipeSummary }) {
         ) : (
           <span className="recipe-card__blank" aria-hidden="true" />
         )}
-        <span className="recipe-card__title">{recipe.title}</span>
+        <span className="recipe-card__text">
+          <span className="recipe-card__title">{recipe.title}</span>
+          {lastUsedAt && <span className="recipe-card__since">aleasă {formatSince(new Date(lastUsedAt))}</span>}
+        </span>
       </Link>
       <ListToggle recipeId={recipe.id} title={recipe.title} variant="round" />
     </div>

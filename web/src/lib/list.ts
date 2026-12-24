@@ -6,7 +6,7 @@ import { queryClient, safeLocalStorage } from './queryClient'
 import { supabase } from './supabase'
 
 const LIST_KEY = ['list'] as const
-const TRIPS_KEY = ['trips'] as const
+export const TRIPS_KEY = ['trips'] as const
 
 // One literal, so the client can work out the type of each column from it.
 const COLUMNS =

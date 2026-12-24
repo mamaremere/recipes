@@ -74,3 +74,32 @@ export function countOf(count: number, one: string, many: string): string {
   const lastTwo = count % 100
   return lastTwo === 0 || lastTwo >= 20 ? `${count} de ${many}` : `${count} ${many}`
 }
+
+/** How often, the Romanian way: "o dată", "de 3 ori", "de 20 de ori". */
+export function timesOf(count: number): string {
+  if (count === 1) return 'o dată'
+  const lastTwo = count % 100
+  return lastTwo === 0 || lastTwo >= 20 ? `de ${count} de ori` : `de ${count} ori`
+}
+
+/**
+ * How long ago something was, in whole calendar days and then in the largest
+ * unit that fits: days within a week, weeks within five, then months, then years.
+ */
+export function sinceParts(then: Date, now: Date): { value: number; unit: 'day' | 'week' | 'month' | 'year' } {
+  const dayOf = (date: Date) => Date.UTC(date.getFullYear(), date.getMonth(), date.getDate())
+  const days = Math.max(0, Math.round((dayOf(now) - dayOf(then)) / 86_400_000))
+  if (days < 7) return { value: days, unit: 'day' }
+  if (days < 35) return { value: Math.floor(days / 7), unit: 'week' }
+  if (days < 365) return { value: Math.floor(days / 30), unit: 'month' }
+  return { value: Math.floor(days / 365), unit: 'year' }
+}
+
+const relativeTime = new Intl.RelativeTimeFormat('ro', { numeric: 'auto' })
+
+/** "azi", "ieri", "acum 3 zile", "săptămâna trecută", "acum 2 luni". */
+export function formatSince(then: Date, now: Date = new Date()): string {
+  const { value, unit } = sinceParts(then, now)
+  return relativeTime.format(value === 0 ? 0 : -value, unit)
+}
+

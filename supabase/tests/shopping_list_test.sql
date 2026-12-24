@@ -3,7 +3,7 @@
 
 begin;
 
-select plan(48);
+select plan(56);
 
 -- Fixtures, created as the database owner -----------------------------------
 
@@ -55,6 +55,12 @@ select throws_ok(
 select throws_ok(
   'select public.finish_shopping()', '42501', null,
   'a visitor who is not signed in cannot finish shopping');
+select throws_ok(
+  'select * from public.recipe_uses', '42501', null,
+  'a visitor who is not signed in cannot read which recipes were used');
+select throws_ok(
+  'select * from public.recipe_use_totals', '42501', null,
+  'a visitor who is not signed in cannot read when recipes were last used');
 
 -- A member builds a list ------------------------------------------------------
 
@@ -204,6 +210,10 @@ select is(
   'the trip records who finished it');
 
 select is(
+  (select count(*) from public.recipe_uses where trip_id = '60000000-0000-0000-0000-0000000000a1')::int, 2,
+  'a finished list records the recipes that were on it');
+
+select is(
   public.finish_shopping('60000000-0000-0000-0000-0000000000a1'),
   '60000000-0000-0000-0000-0000000000a1'::uuid,
   'a repeated request gets the same answer');
@@ -228,6 +238,9 @@ select isnt(
   (select deleted_at from public.shopping_trips where id = '60000000-0000-0000-0000-0000000000a1'),
   null,
   'and retires the trip without deleting it');
+select is(
+  (select count(*) from public.recipe_uses)::int, 0,
+  'a trip that was undone does not count as using its recipes');
 
 insert into public.list_items (ingredient_id) values ('20000000-0000-0000-0000-0000000000a3');
 select public.finish_shopping('60000000-0000-0000-0000-0000000000a2');
@@ -244,6 +257,27 @@ select is(
   (select count(*) from public.list_items where trip_id = '60000000-0000-0000-0000-0000000000a3' and checked_at is null)::int, 4,
   'and what was not bought stays on record under the trip');
 
+-- Recipe history ----------------------------------------------------------------
+-- The stew was on the second trip. It goes on the list again and the shop is
+-- finished. The pasta is put on the list too, but taken off before the shop.
+
+select public.add_recipe_to_list('30000000-0000-0000-0000-0000000000a1', '40000000-0000-0000-0000-0000000000a5');
+select public.add_recipe_to_list('30000000-0000-0000-0000-0000000000a2', '40000000-0000-0000-0000-0000000000a6');
+update public.list_items set deleted_at = now() where batch_id = '40000000-0000-0000-0000-0000000000a6';
+select public.finish_shopping('60000000-0000-0000-0000-0000000000a4', false);
+update public.shopping_trips set finished_at = now() + interval '1 day' where id = '60000000-0000-0000-0000-0000000000a4';
+
+select is(
+  (select times_used from public.recipe_use_totals where recipe_id = '30000000-0000-0000-0000-0000000000a1'), 2,
+  'a recipe that was on two finished lists was used twice');
+select is(
+  (select last_used_at from public.recipe_use_totals where recipe_id = '30000000-0000-0000-0000-0000000000a1'),
+  (select finished_at from public.shopping_trips where id = '60000000-0000-0000-0000-0000000000a4'),
+  'and its last use is the later of the two');
+select is(
+  (select times_used from public.recipe_use_totals where recipe_id = '30000000-0000-0000-0000-0000000000a2'), 1,
+  'a recipe taken off the list before the shop is not counted for it');
+
 -- Nothing is lost ---------------------------------------------------------------
 
 update public.list_items set deleted_at = now() where batch_id = '40000000-0000-0000-0000-0000000000a2';
@@ -256,6 +290,11 @@ select throws_ok(
 select throws_ok(
   'delete from public.shopping_trips', '42501', null,
   'a member cannot hard-delete trips');
+
+set local request.jwt.claims to '{"sub":"00000000-0000-0000-0000-0000000000a2","role":"authenticated"}';
+select is(
+  (select count(*) from public.recipe_uses)::int, 0,
+  'a non-member sees no recipe history');
 
 -- Live sync ---------------------------------------------------------------------
 

@@ -1,6 +1,6 @@
 # Architecture
 
-> **Status: partly built.** This describes the target system, tied to the entries in [decisions.md](decisions.md). Built: the schema and access rules, sign-in, the recipe list and the recipe page, and the shopping list with live sync, offline ticks and trip history. Not built: recipe import, notes, the cook log, the scheduled export. Which of the built parts are published, and which only run locally, is in the [roadmap](roadmap.md).
+> **Status: partly built.** This describes the target system, tied to the entries in [decisions.md](decisions.md). Built: the schema and access rules, sign-in, the recipe list and the recipe page, and the shopping list with live sync, offline ticks and trip history. Also built: the recipe history. Not built: recipe import, notes, the scheduled export. Which of the built parts are published, and which only run locally, is in the [roadmap](roadmap.md).
 
 ## Overview
 
@@ -25,11 +25,12 @@ There is no server of our own. The browser talks to Supabase directly, and row-l
 | Recipe import | Edge Function calling Claude, result saved as a draft | D4, D5 |
 | Ingredients | One shared catalog that every recipe line points to, and a fixed list of units | D6, D11 |
 | Shopping list | One running list, synced live, usable offline | D7, D13, D14 |
+| Recipe history | Read from the finished shopping lists, not logged by hand | D15 |
 | Data safety | Soft delete, trip history, scheduled export | D8 |
 
 ## Data model
 
-Everything down to `shopping_list_lines` exists. `recipe_notes`, `cook_log` and `imports` arrive with their phases.
+Everything down to `recipe_use_totals` exists. `recipe_notes`, `cook_log` and `imports` arrive with their phases.
 
 | Table | Holds |
 |---|---|
@@ -44,6 +45,8 @@ Everything down to `shopping_list_lines` exists. `recipe_notes`, `cook_log` and 
 | `list_items` | Rows of the shopping list, current and past. One row per contribution: a recipe's need for an ingredient, or a hand-typed item (a catalog product, or free text when the catalog has none). Rows added in one action share a `batch_id`, which is what taking a recipe off the list acts on. The quantity and unit are copied from the recipe at that moment. Holds when it was ticked and by whom (stamped by the database, never sent by the app), the trip it was filed under, and for an item carried over from a finished shop, the row it was copied from (`carried_from`). |
 | `shopping_trips` | A finished shop: when, and by whom. Its items are the `list_items` rows that point to it, which is the whole list as it stood: a ticked row was bought, an unticked one was not. |
 | `shopping_list_lines` (view) | List rows with the product name, section, staple flag, recipe title and the quantity in the base unit. The app reads the list through it. |
+| `recipe_uses` (view) | One row for each recipe on each finished list. Read from `list_items` and `shopping_trips`: nothing is stored for it. |
+| `recipe_use_totals` (view) | For each recipe: how many finished lists it was on, and when the last was. |
 | `recipe_notes` | Free-text notes on a recipe, with author and date. |
 | `cook_log` | A recipe and the date it was cooked. |
 | `imports` | An import request: the input, its status, any error, and the draft it produced. |
@@ -112,6 +115,14 @@ Only ticks work with no signal. Adding, removing and finishing need a connection
 - "Istoric cumpărături" lists every finished or emptied list: what was bought, and under "Nebifate" what was not. Nothing can be changed there.
 
 **Repeating is harmless.** The phone picks the id of a new batch and of a new trip, so a request that is sent again after a lost reply does not add a recipe or file a trip twice. A tick only ever says "this row is ticked" or "this row is not".
+
+## Recipe history
+
+A recipe counts as used when it was on a list that got finished (D15). The two views above work that out from rows the list already keeps, so there is no log to fill in and none to forget.
+
+- A recipe put on the list and taken off before the shop does not count. A trip that was undone does not count.
+- The recipe page shows when it was last on a list and how often. The recipe list shows how long ago under each title. "Istoric cumpărături" names the recipes of each shop.
+- The app reads these with the trip history, so finishing a shop on one phone updates them on both.
 
 ## Data safety
 

@@ -250,6 +250,40 @@ isOneToOne: false
       referencedColumns: ["code"]
     }
                   ]
+                },"recipe_use_totals": {
+                  Row: {
+                    "last_used_at": string | null,"recipe_id": string | null,"times_used": number
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "list_items_recipe_id_fkey"
+      columns: ["recipe_id"]
+isOneToOne: false
+      referencedRelation: "recipes"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"recipe_uses": {
+                  Row: {
+                    "finished_at": string,"recipe_id": string | null,"recipe_title": string,"trip_id": string | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "list_items_recipe_id_fkey"
+      columns: ["recipe_id"]
+isOneToOne: false
+      referencedRelation: "recipes"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "list_items_trip_id_fkey"
+      columns: ["trip_id"]
+isOneToOne: false
+      referencedRelation: "shopping_trips"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"shopping_list_lines": {
                   Row: {
                     "base_quantity": number | null,"base_unit": string | null,"batch_id": string,"checked_at": string | null,"created_at": string,"deleted_at": string | null,"id": string,"ingredient_id": string | null,"is_carried": boolean | null,"is_staple": boolean,"label": string | null,"name": string | null,"quantity": number | null,"recipe_id": string | null,"recipe_title": string | null,"section_id": string | null,"section_name": string | null,"section_position": number | null,"trip_id": string | null,"unit_code": string | null

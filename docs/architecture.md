@@ -66,6 +66,7 @@ The catalog is what makes one ingredient one line on the shopping list.
 - In the 27 legacy recipes, 341 of the 368 lines that have a quantity convert to their base unit. The other 27 are of the kinds above.
 - A recipe line can have no quantity ("după gust", "pentru servire"). It still puts the ingredient on the list.
 - During import, Claude is given the catalog and maps each ingredient to an existing entry or proposes a new one. New entries, and their section and base unit, are confirmed by a person in the review screen.
+- An import keeps the source's kind of measure: spoons stay spoons, even for a product the catalog adds up in grams. The one exception is butter, which is turned into grams (14 g a tablespoon), because it is bought by weight and sources measure it in spoons and sticks.
 - Variants that are bought as the same product are one entry (`Zahăr`, `Zahăr alb`, `Zahăr granulat`). Variants bought separately stay separate (`Zahăr brun`).
 
 ## Recipe import
@@ -156,5 +157,5 @@ A recipe counts as used when it was on a list that got finished (D15). The two v
 |---|---|
 | Supabase free plan | 0 |
 | GitHub Pages and Actions | 0 |
-| Claude API | About 6 US cents for the first real import, a blog page that carries recipe data: 8,462 tokens in and 1,457 out, at Claude Opus 5.6 list prices of 4 and 20 US dollars per million. Worked out from the token counts kept in `imports.usage`, not read from a bill. A video or a page without recipe data has not been measured. |
+| Claude API | About 6 to 12 US cents per imported recipe, from the first two real imports at Claude Opus 5.6 list prices of 4 and 20 US dollars per million tokens: a short blog recipe took 8,462 tokens in and 1,457 out, a YouTube video with a longer linked recipe took 10,941 in and 3,871 out. Worked out from the token counts kept in `imports.usage`, not read from a bill. A page without recipe data and pasted text have not been measured. |
 | Domain | Already owned |

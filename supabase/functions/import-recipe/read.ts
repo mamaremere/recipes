@@ -57,7 +57,7 @@ function schemaFor(unitCodes: string[]) {
         unit: unit.nullable().describe('Null exactly when quantity is null.'),
         note: z.string().nullable().describe('How it is prepared or which kind, in Romanian: "tocat mărunt", "la temperatura camerei". Null when there is nothing to add.'),
         original_text: z.string().describe("The source's own line for this ingredient, word for word, in its language."),
-        review: z.string().nullable().describe('One short Romanian sentence when the cook should check this line. Otherwise null.'),
+        review: z.string().nullable().describe('One short Romanian sentence, only when the cook has a real reason to look at this line again. Null for most lines.'),
       }),
     ),
     steps: z.array(
@@ -106,7 +106,8 @@ The book is metric: grams, millilitres, degrees Celsius. Convert everything else
 
 ${unitLines.join('\n')}
 
-- Tablespoons and teaspoons stay as lingura and lingurita.
+- Tablespoons and teaspoons stay as lingura and lingurita, for everything except butter.
+- Butter is bought and added up by weight, so butter given in tablespoons, sticks or cups becomes grams: 1 tablespoon is 14 g, 1 stick is 113 g, 1 cup is 227 g. This is a fixed conversion and needs no note.
 - Weights (oz, lb) become g. Liquid volumes (cups, fl oz, pints, quarts) become ml.
 - A cup of something dry or solid (flour, sugar, grated cheese, chopped vegetables) becomes grams, using the usual weight of a cup of that ingredient. That weight depends on the ingredient and on how it is packed, so add a \`review\` note on the line saying it was converted from a volume, such as "Convertit din volum (2 căni), verifică greutatea."
 - When the source already gives a metric amount, use it as it is.
@@ -114,7 +115,17 @@ ${unitLines.join('\n')}
 - "To taste", "a pinch", "for serving": quantity and unit are null, and \`note\` says it ("după gust").
 - A range such as "2-3 tablespoons" takes the lower value, with the range kept in \`note\`.
 
-Each catalog product shows in square brackets the unit it is added up in. Where the source allows, give the amount in that unit or one of the same kind (g and kg; ml, l, lingura and lingurita), so the shopping list can add it to the others. Where the source measures it differently (a product counted in pieces that the recipe gives in grams), keep the source's measure and mention it in \`review\`.
+Each catalog product shows in square brackets the unit it is added up in. Where the source allows, give the amount in that unit or one of the same kind (g and kg; ml, l, lingura and lingurita), so the shopping list can add it to the others. Where the source measures it differently (salt in teaspoons when the catalog adds salt up in grams, an onion in grams when the catalog counts onions), keep the source's measure. That is normal and needs no note: the shopping list shows such an amount next to the product's total.
+
+## When to leave a note
+
+\`review\` is what the cook reads to decide which lines to look at again, so a note on most lines tells them nothing. Leave it null unless there is a real reason to look:
+
+- the amount was converted from a volume to a weight (a cup of flour, of chopped onion, of nuts);
+- you had to interpret the source to get the amount or the product (an unclear quantity, a pack size, two possible products);
+- the source itself is unclear or contradicts itself about this ingredient.
+
+A unit of another kind than the catalog's is not a reason, and neither is a product being new: the editor already marks new products for the cook to confirm.
 
 ## Matching products
 
@@ -128,7 +139,7 @@ One ingredient line in the source is one line in your answer, in the source's or
 
 When the source splits the recipe into parts ("For the sauce", "Marinade"), give each line and each step its part in \`group\`, translated, and use the same wording for the same part everywhere. A recipe with no parts has null groups.
 
-Write each step as the source does, one stage of the work per step, keeping its times, temperatures (in °C) and amounts (in metric). Do not merge steps, split them finely, or add advice the author did not give. Leave out anything that is not cooking: greetings, sponsorship, links, calls to subscribe.
+Write each step as the source does, one stage of the work per step, keeping its times, temperatures (in °C) and amounts. An amount in a step is written the way its ingredient line gives it, so the two never disagree. Do not merge steps, split them finely, or add advice the author did not give. Leave out anything that is not cooking: greetings, sponsorship, links, calls to subscribe.
 
 ## Store sections
 

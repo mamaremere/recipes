@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  draftFromImport,
   draftFromRecipe,
   emptyDraft,
   moved,
@@ -9,7 +10,9 @@ import {
   parseQuantity,
   payloadFromDraft,
   quantityText,
+  reviewCounts,
   type EditableRecipe,
+  type ImportedRecipe,
   type IngredientLine,
 } from './recipeDraft'
 
@@ -187,5 +190,130 @@ describe('moved', () => {
     expect(moved(['a', 'b', 'c'], 0, 1)).toEqual(['b', 'a', 'c'])
     expect(moved(['a', 'b', 'c'], 2, -1)).toEqual(['a', 'c', 'b'])
     expect(moved(['a', 'b', 'c'], 0, -1)).toEqual(['a', 'b', 'c'])
+  })
+})
+
+const read: ImportedRecipe = {
+  title: 'Plăcintă cu pui',
+  description: 'O plăcintă de casă.',
+  servings: 8,
+  source_url: 'https://example.test/pot-pie',
+  source_name: 'Un blog',
+  video_url: null,
+  steps: [
+    { text: 'Călește legumele.', group: 'Umplutură' },
+    { text: 'Coace 30 de minute la 200°C.', group: null },
+  ],
+  ingredients: [
+    {
+      ingredient_id: 'unt',
+      name: 'Unt',
+      new_ingredient: null,
+      quantity: 85,
+      unit_code: 'g',
+      note: 'nesărat',
+      group_label: 'Umplutură',
+      original_text: '6 Tbsp unsalted butter',
+      review: null,
+    },
+    {
+      ingredient_id: null,
+      name: 'Ciuperci champignon',
+      new_ingredient: { name: 'Ciuperci champignon', section_id: 'legume', base_unit: 'g', is_staple: false },
+      quantity: 225,
+      unit_code: 'g',
+      note: null,
+      group_label: 'Umplutură',
+      original_text: '8 oz mushrooms',
+      review: null,
+    },
+    {
+      ingredient_id: 'faina',
+      name: 'Făină albă',
+      new_ingredient: null,
+      quantity: 40,
+      unit_code: 'g',
+      note: null,
+      group_label: 'Umplutură',
+      original_text: '1/3 cup all-purpose flour',
+      review: 'Convertit din volum (1/3 cană), verifică greutatea.',
+    },
+    {
+      ingredient_id: null,
+      name: '',
+      new_ingredient: null,
+      quantity: null,
+      unit_code: null,
+      note: null,
+      group_label: null,
+      original_text: 'pepper',
+      review: 'Produsul nu a fost recunoscut. Alege-l din catalog.',
+    },
+  ],
+  review_notes: ['Aluatul nu are rețetă în sursă.'],
+}
+
+describe('draftFromImport', () => {
+  const draft = draftFromImport(read)
+  const lines = draft.ingredients.filter((item): item is IngredientLine => item.kind === 'line')
+
+  it('fills the fields and keeps the groups as titles', () => {
+    expect(draft).toMatchObject({ title: 'Plăcintă cu pui', servings: '8', sourceUrl: 'https://example.test/pot-pie' })
+    expect(draft.ingredients.map((item) => (item.kind === 'heading' ? `# ${item.text}` : item.name))).toEqual([
+      '# Umplutură',
+      'Unt',
+      'Ciuperci champignon',
+      'Făină albă',
+      '# ',
+      '',
+    ])
+    expect(draft.steps.map((item) => (item.kind === 'heading' ? `# ${item.text}` : item.text))).toEqual([
+      '# Umplutură',
+      'Călește legumele.',
+      '# ',
+      'Coace 30 de minute la 200°C.',
+    ])
+  })
+
+  it('tells a catalog product from a proposed one and from one that was not recognised', () => {
+    expect(lines[0]).toMatchObject({ ingredientId: 'unt', fresh: null, quantity: '85', unitCode: 'g', review: null })
+    expect(lines[1]).toMatchObject({
+      ingredientId: null,
+      fresh: { sectionId: 'legume', baseUnit: 'g', isStaple: false },
+      originalText: '8 oz mushrooms',
+    })
+    expect(lines[3]).toMatchObject({ ingredientId: null, fresh: null, name: '', originalText: 'pepper' })
+  })
+
+  it('counts what still asks for attention', () => {
+    expect(reviewCounts(draft)).toEqual({ toCheck: 2, newProducts: 1, unmatched: 1 })
+  })
+
+  it('cannot be saved while a line from the source has no product', () => {
+    const check = payloadFromDraft(draft)
+    expect(check).toMatchObject({ ok: false, problem: 'Alege produsul pentru fiecare ingredient.', key: lines[3]!.key })
+  })
+
+  it('saves once every line has a product, without the review notes', () => {
+    const fixed = {
+      ...draft,
+      ingredients: draft.ingredients.map((item) =>
+        item.kind === 'line' && item.originalText === 'pepper' ? { ...item, ingredientId: 'piper', name: 'Piper' } : item,
+      ),
+    }
+    const check = payloadFromDraft(fixed)
+    expect(check.ok).toBe(true)
+    if (!check.ok) return
+    expect(check.payload.ingredients).toHaveLength(4)
+    expect(check.payload.ingredients[1]).toMatchObject({
+      new_ingredient: { name: 'Ciuperci champignon', section_id: 'legume', base_unit: 'g', is_staple: false },
+      group_label: 'Umplutură',
+    })
+    expect(check.payload.ingredients[3]).toMatchObject({ ingredient_id: 'piper', quantity: null, group_label: null })
+    expect(JSON.stringify(check.payload)).not.toContain('review')
+    expect(check.payload.steps).toEqual([
+      { text: 'Călește legumele.', group: 'Umplutură' },
+      { text: 'Coace 30 de minute la 200°C.' },
+    ])
   })
 })

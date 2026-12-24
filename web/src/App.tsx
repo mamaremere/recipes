@@ -3,6 +3,8 @@ import { RouterProvider } from 'react-router/dom'
 import { Shell } from './components/Shell'
 import { StatusScreen } from './components/StatusScreen'
 import { useAuth, useIsMember } from './lib/auth'
+import { ImportPage } from './pages/ImportPage'
+import { ImportReviewPage } from './pages/ImportReviewPage'
 import { NoAccessPage } from './pages/NoAccessPage'
 import { RecipeEditPage } from './pages/RecipeEditPage'
 import { RecipeListPage } from './pages/RecipeListPage'
@@ -19,6 +21,8 @@ const router = createHashRouter([
     children: [
       { index: true, element: <RecipeListPage /> },
       { path: 'retete/noua', element: <RecipeEditPage /> },
+      { path: 'retete/import', element: <ImportPage /> },
+      { path: 'retete/import/:id', element: <ImportReviewPage /> },
       { path: 'retete/:id', element: <RecipePage /> },
       { path: 'retete/:id/editeaza', element: <RecipeEditPage /> },
       { path: 'lista', element: <ShoppingListPage /> },

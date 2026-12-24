@@ -27,6 +27,8 @@ export interface IngredientLine {
   note: string
   /** The line as the source wrote it. Kept, never edited. */
   originalText: string | null
+  /** What to check about a line that was imported. Shown while editing, never saved. */
+  review: string | null
 }
 
 export interface StepItem {
@@ -109,6 +111,7 @@ export const newLine = (): IngredientLine => ({
   unitCode: '',
   note: '',
   originalText: null,
+  review: null,
 })
 
 export function emptyDraft(): RecipeDraft {
@@ -195,6 +198,7 @@ export function draftFromRecipe(recipe: EditableRecipe): RecipeDraft {
         unitCode: line.unit?.code ?? '',
         note: line.note ?? '',
         originalText: line.original_text,
+        review: null,
       }),
     ),
     steps: withHeadings(
@@ -202,6 +206,85 @@ export function draftFromRecipe(recipe: EditableRecipe): RecipeDraft {
       (step) => step.group,
       (step) => newStep(step.text),
     ),
+  }
+}
+
+/** A recipe as the import function read it from its source (`imports.result`). */
+export interface ImportedRecipe {
+  title: string
+  description: string | null
+  servings: number | null
+  source_url: string | null
+  source_name: string | null
+  video_url: string | null
+  steps: { text: string; group: string | null }[]
+  ingredients: {
+    /** The catalog product the line was matched to, if any. */
+    ingredient_id: string | null
+    name: string
+    /** A product the catalog does not have, proposed for the cook to confirm. */
+    new_ingredient: { name: string; section_id: string | null; base_unit: string; is_staple: boolean } | null
+    quantity: number | null
+    unit_code: string | null
+    note: string | null
+    group_label: string | null
+    original_text: string | null
+    review: string | null
+  }[]
+  /** What the cook should know about the recipe as a whole before saving it. */
+  review_notes: string[]
+}
+
+/**
+ * The editor's starting point for a recipe that was imported. A line whose
+ * product was not recognised arrives with no product, and has to be given one.
+ */
+export function draftFromImport(read: ImportedRecipe): RecipeDraft {
+  return {
+    title: read.title,
+    servings: read.servings === null ? '' : String(read.servings),
+    description: read.description ?? '',
+    sourceUrl: read.source_url ?? '',
+    sourceName: read.source_name ?? '',
+    videoUrl: read.video_url ?? '',
+    ingredients: withHeadings(
+      read.ingredients ?? [],
+      (line) => line.group_label,
+      (line): IngredientLine => ({
+        kind: 'line',
+        key: newKey(),
+        ingredientId: line.ingredient_id,
+        name: line.ingredient_id !== null ? line.name : (line.new_ingredient?.name ?? ''),
+        fresh:
+          line.ingredient_id === null && line.new_ingredient
+            ? {
+                sectionId: line.new_ingredient.section_id,
+                baseUnit: line.new_ingredient.base_unit,
+                isStaple: line.new_ingredient.is_staple,
+              }
+            : null,
+        quantity: quantityText(line.quantity),
+        unitCode: line.unit_code ?? '',
+        note: line.note ?? '',
+        originalText: line.original_text,
+        review: line.review,
+      }),
+    ),
+    steps: withHeadings(
+      read.steps ?? [],
+      (step) => step.group,
+      (step) => newStep(step.text),
+    ),
+  }
+}
+
+/** How much of a draft still asks for the cook's attention. */
+export function reviewCounts(draft: RecipeDraft): { toCheck: number; newProducts: number; unmatched: number } {
+  const lines = draft.ingredients.filter((item): item is IngredientLine => item.kind === 'line')
+  return {
+    toCheck: lines.filter((line) => line.review !== null).length,
+    newProducts: lines.filter((line) => line.ingredientId === null && line.fresh !== null).length,
+    unmatched: lines.filter((line) => line.ingredientId === null && line.fresh === null && line.originalText).length,
   }
 }
 
@@ -228,7 +311,8 @@ export function payloadFromDraft(draft: RecipeDraft): DraftCheck {
     const name = line.name.trim()
     const chosen = line.ingredientId !== null || (line.fresh !== null && name !== '')
     if (!chosen) {
-      if (line.quantity.trim() === '' && line.note.trim() === '') continue
+      // A line that came from a source is an ingredient even when nothing else is filled in.
+      if (line.quantity.trim() === '' && line.note.trim() === '' && !line.originalText) continue
       return { ok: false, problem: 'Alege produsul pentru fiecare ingredient.', key: line.key }
     }
 

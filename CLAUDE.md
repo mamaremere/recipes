@@ -41,6 +41,7 @@ How to keep them:
 | `web/public/sw.js` | The service worker that keeps the app's files on the phone. Plain JavaScript, copied into the build as it is. |
 | `supabase/migrations/` | The database schema and access rules. Create files with `npx supabase migration new <name>`, never by hand. |
 | `supabase/tests/` | pgTAP tests for access rules and unit conversions. |
+| `supabase/functions/import-recipe/` | The Edge Function that reads a recipe from a link or a text. Deno, not Node: its imports are named in its own `deno.json`. |
 | `supabase/seeds/legacy.sql` | The 27 legacy recipes. Generated: edit `scripts/legacy/catalog.mjs` and rebuild. |
 | `scripts/legacy/` | One-off conversion of `recipes.json`. Goes away after the cutover. |
 | `scripts/dev/` | Local development helpers. |
@@ -78,6 +79,8 @@ Notes that save time:
 - The service worker runs only in builds. To try it: `npm run build --prefix web`, then `npm run preview --prefix web` (port 4173). There is no local sign-in in a build, so only the sign-in screen can be checked there.
 - To try the app with no signal on the dev server, stop the local API with `docker stop supabase_kong_recipes` and bring it back with `docker start supabase_kong_recipes`.
 - Database tests run against the local database as it is, in a transaction that is rolled back. A test that counts rows first empties the tables it counts.
+- `npx supabase functions serve` runs the import function against the local stack until it is stopped, so start it in the background. The two API keys are secrets of the hosted project only. Without a git-ignored `supabase/functions/.env` that holds them, a local import stops at "Lipsește cheia pentru Claude", which is enough to try everything before and after the call.
+- Deploying the function is a hosted change like a migration: `npx supabase functions deploy import-recipe`, with the owner's yes, then `--yes`.
 
 ## Legacy site (live today)
 

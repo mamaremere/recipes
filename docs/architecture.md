@@ -1,6 +1,6 @@
 # Architecture
 
-> **Status: partly built.** This describes the target system, tied to the entries in [decisions.md](decisions.md). Built: the schema and access rules, sign-in, the recipe list and the recipe page, and the shopping list with live sync, offline ticks and trip history. Also built: the recipe history and the recipe editor. Not built: recipe import, notes, the scheduled export. Which of the built parts are published, and which only run locally, is in the [roadmap](roadmap.md).
+> **Status: partly built.** This describes the target system, tied to the entries in [decisions.md](decisions.md). Built: the schema and access rules, sign-in, the recipe list and the recipe page, and the shopping list with live sync, offline ticks and trip history. Also built: the recipe history, the recipe editor, and recipe import, which is deployed but has not read a real recipe yet. Not built: notes, the scheduled export. Which of the built parts are published, and which only run locally, is in the [roadmap](roadmap.md).
 
 ## Overview
 
@@ -31,7 +31,7 @@ There is no server of our own. The browser talks to Supabase directly, and row-l
 
 ## Data model
 
-Everything down to `recipe_revisions` exists, and so does `imports`, though nothing writes to it yet. `recipe_notes` and `cook_log` arrive with their phase.
+Everything down to `recipe_revisions` exists, and so does `imports`. `recipe_notes` and `cook_log` arrive with their phase.
 
 | Table | Holds |
 |---|---|
@@ -70,15 +70,19 @@ The catalog is what makes one ingredient one line on the shopping list.
 
 ## Recipe import
 
-1. The app creates an `imports` row with a URL or pasted text and calls the `import-recipe` function.
-2. The function gathers the source material:
-   - **Blog URL:** the page, preferring its embedded schema.org `Recipe` data when present.
-   - **YouTube URL:** title, description and channel from the YouTube Data API, plus the written recipe if the description links to one.
+1. The app creates an `imports` row with a link or pasted text and calls the `import-recipe` function with the row's id.
+2. The function checks the caller is a member, takes the row, and answers at once. It keeps working after the answer, so a phone that locks its screen does not lose the import (D17).
+3. It gathers the source material:
+   - **Blog link:** the page, preferring its embedded schema.org `Recipe` data when present, and its plain text otherwise.
+   - **YouTube link:** title, description and channel from the YouTube Data API, plus the written recipe if the description links to one. Transcripts are not fetched.
    - **Pasted text:** used as given.
-3. One Claude call turns the material into a recipe in a fixed JSON shape: Romanian, metric, numbered steps, ingredients mapped to the catalog. The source's original quantities are kept in the output.
-4. The result is written to the `imports` row and opens in the recipe editor for review. Nothing is a recipe until a person saves it there: `save_recipe()` then creates the recipe, as a draft or published, together with any new catalog products the person confirmed.
+4. One Claude call turns the material into a recipe in a fixed shape: Romanian, metric, steps in order, each ingredient pointed at a catalog product by its number or proposed as a new one. The source's own wording of each line is kept next to it, and anything uncertain carries a note for the cook.
+5. The result is written to the `imports` row, in the shape the editor opens. A failure is written there too, in words for the person, and can be tried again.
+6. The app watches the row and opens the result in the recipe editor for review. Nothing is a recipe until a person saves it there: `save_recipe()` then creates the recipe together with any new catalog products the person confirmed.
 
-The function works as the member who called it, with that member's own access, so it holds no database key of its own.
+The function works as the member who called it, with that member's own access, so it holds no database key of its own. It has about 150 seconds in all on the free plan. An import that outlives that is shown as stopped, with a button to try again.
+
+The code is in `supabase/functions/import-recipe/`: `sources.ts` reads the page, video or text, `read.ts` makes the Claude call, `result.ts` turns the answer into the editor's shape, and `index.ts` ties them to the row.
 
 The function does only network waiting, so it stays inside the free plan's limits of 150 seconds per run and 2 seconds of CPU time.
 
@@ -122,7 +126,7 @@ Only ticks work with no signal. Adding, removing and finishing need a connection
 
 ## Editing recipes
 
-"Editează" on a recipe page, and "+" next to the search on the recipe list, open the same editor. The review of an imported draft will use it too.
+"Editează" on a recipe page opens the editor. "+" next to the search on the recipe list opens the page where a link or a text is pasted, which also leads to the editor for a recipe written in by hand. The review of an import is the same editor, opened on what was read: lines with a note to check, products proposed for the catalog, and lines whose product was not recognised and has to be chosen before saving.
 
 - **Saving.** The editor sends the recipe to `save_recipe()`, which creates or changes it in one step (D16). A field that is left out keeps its value, which is how a draft is published without resending it.
 - **What a save keeps.** The lines it takes away are retired, not deleted. The recipe as it stood before is stored in `recipe_revisions`. There is no screen for earlier versions yet.

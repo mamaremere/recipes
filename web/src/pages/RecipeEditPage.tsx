@@ -4,8 +4,10 @@ import { StatusScreen } from '../components/StatusScreen'
 import { NOT_SAVED, useToast } from '../components/Toast'
 import { orderedUnits, useCatalog, useSections, useUnits } from '../lib/catalog'
 import { searchCatalog, type CatalogEntry } from '../lib/catalogSearch'
-import type { UnitLabel } from '../lib/format'
+import { countOf, type UnitLabel } from '../lib/format'
+import { markImported } from '../lib/imports'
 import {
+  draftFromImport,
   draftFromRecipe,
   emptyDraft,
   moved,
@@ -13,7 +15,9 @@ import {
   newLine,
   newStep,
   payloadFromDraft,
+  reviewCounts,
   type Heading,
+  type ImportedRecipe,
   type IngredientLine,
   type NewProduct,
   type RecipeDraft,
@@ -27,7 +31,7 @@ export function RecipeEditPage() {
   const [newId] = useState(() => crypto.randomUUID())
   const query = useRecipe(id)
 
-  if (id === undefined) return <Editor recipeId={newId} stored={null} />
+  if (id === undefined) return <RecipeEditor recipeId={newId} stored={null} />
   if (query.isPending) return <StatusScreen title="Se încarcă rețeta…" inline />
   if (query.isError) {
     return (
@@ -41,13 +45,26 @@ export function RecipeEditPage() {
   }
   if (query.data === null) return <StatusScreen title="Rețeta nu există" inline />
   // The editor starts from the recipe as it is now and ignores later refreshes.
-  return <Editor key={id} recipeId={id} stored={query.data} />
+  return <RecipeEditor key={id} recipeId={id} stored={query.data} />
 }
 
 type TextField = 'title' | 'servings' | 'description' | 'sourceUrl' | 'sourceName' | 'videoUrl'
 
-function Editor({ recipeId, stored }: { recipeId: string; stored: Recipe | null }) {
-  const [draft, setDraft] = useState<RecipeDraft>(() => (stored ? draftFromRecipe(stored) : emptyDraft()))
+const capital = (text: string) => text.charAt(0).toLocaleUpperCase('ro') + text.slice(1)
+
+interface EditorProps {
+  recipeId: string
+  /** The recipe as it is saved now, or null for one that does not exist yet. */
+  stored: Recipe | null
+  /** Set when the editor opens on a recipe that was just imported, for the cook to check. */
+  imported?: { id: string; read: ImportedRecipe }
+}
+
+/** The editing screen, for a saved recipe, a new one, or one that was just imported. */
+export function RecipeEditor({ recipeId, stored, imported }: EditorProps) {
+  const [draft, setDraft] = useState<RecipeDraft>(() =>
+    imported ? draftFromImport(imported.read) : stored ? draftFromRecipe(stored) : emptyDraft(),
+  )
   const [baseline] = useState(() => JSON.stringify(draft))
   const [saving, setSaving] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
@@ -60,7 +77,8 @@ function Editor({ recipeId, stored }: { recipeId: string; stored: Recipe | null 
   const unitChoices = useMemo(() => orderedUnits(units), [units])
 
   const isDraft = stored?.status === 'draft'
-  const backTo = stored ? `/retete/${recipeId}` : '/'
+  const backTo = imported ? '/retete/import' : stored ? `/retete/${recipeId}` : '/'
+  const review = imported ? reviewCounts(draft) : null
   const dirty = JSON.stringify(draft) !== baseline
 
   // One wrong tap on a tab must not throw the edits away.
@@ -131,6 +149,9 @@ function Editor({ recipeId, stored }: { recipeId: string; stored: Recipe | null 
     try {
       await saveRecipe(recipeId, status ? { ...check.payload, status } : check.payload)
       leaving.current = true
+      // The recipe is saved under the import's own id, so a mark that does not
+      // get through costs nothing: saving again changes the same recipe.
+      if (imported) await markImported(imported.id).catch(() => undefined)
       toast({ message: stored ? 'Rețeta a fost salvată.' : 'Rețeta a fost adăugată.' })
       void navigate(`/retete/${recipeId}`, { replace: true })
     } catch {
@@ -145,9 +166,23 @@ function Editor({ recipeId, stored }: { recipeId: string; stored: Recipe | null 
   return (
     <div className="editor">
       <Link to={backTo} className="back-link">
-        ‹ {stored ? 'Înapoi la rețetă' : 'Toate rețetele'}
+        ‹ {imported ? 'Adaugă o rețetă' : stored ? 'Înapoi la rețetă' : 'Toate rețetele'}
       </Link>
-      <h1>{stored ? 'Editează rețeta' : 'Rețetă nouă'}</h1>
+      <h1>{imported ? 'Verifică rețeta' : stored ? 'Editează rețeta' : 'Rețetă nouă'}</h1>
+
+      {imported && review && (
+        <div className="review-note">
+          <p>Rețeta a fost citită din sursă și tradusă. Uită-te peste ea înainte să o adaugi.</p>
+          <ul>
+            {review.unmatched > 0 && <li>{capital(countOf(review.unmatched, 'ingredient fără produs ales', 'ingrediente fără produs ales'))}</li>}
+            {review.newProducts > 0 && <li>{capital(countOf(review.newProducts, 'produs nou pentru catalog', 'produse noi pentru catalog'))}</li>}
+            {review.toCheck > 0 && <li>{capital(countOf(review.toCheck, 'ingredient de verificat', 'ingrediente de verificat'))}</li>}
+            {(imported.read.review_notes ?? []).map((note) => (
+              <li key={note}>{note}</li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       <Field label="Titlu">
         <input className="input" value={draft.title} onChange={(event) => setField('title', event.target.value)} />
@@ -217,6 +252,7 @@ function Editor({ recipeId, stored }: { recipeId: string; stored: Recipe | null 
               key={item.key}
               line={item}
               units={unitChoices}
+              focus={item.key === justAdded}
               onChange={change}
               tools={toolsFor(
                 draft.ingredients,
@@ -230,7 +266,7 @@ function Editor({ recipeId, stored }: { recipeId: string; stored: Recipe | null 
         })}
       </ul>
       <div className="edit-add">
-        <button type="button" className="button" onClick={() => setIngredients((current) => [...current, newLine()])}>
+        <button type="button" className="button" onClick={() => setIngredients((current) => [...current, added(newLine())])}>
           + Ingredient
         </button>
         <button
@@ -381,13 +417,18 @@ const NEW_PRODUCT: NewProduct = { sectionId: null, baseUnit: 'g', isStaple: fals
 function IngredientCard(props: {
   line: IngredientLine
   units: UnitLabel[]
+  /** The line was just added by hand, so the keyboard opens on its search. */
+  focus: boolean
   onChange: (line: IngredientLine) => void
   tools: ReactNode
 }) {
   const { line, onChange } = props
   const chosen = line.ingredientId !== null || line.fresh !== null
-  // A line that was just added has no product yet, so it opens on the search.
+  // A line with no product yet opens on the search.
   const [picking, setPicking] = useState(!chosen)
+  // An imported line can arrive with no product. It shows the search too, but
+  // must not pull the keyboard and the page to itself when the screen opens.
+  const [opened, setOpened] = useState(false)
   const what = line.name || 'ingredient'
 
   return (
@@ -396,18 +437,27 @@ function IngredientCard(props: {
         {picking ? (
           <ProductPicker
             initial={line.name}
+            focus={props.focus || opened}
+            // Choosing a product for a line that had none answers the note that asked for one.
             onPick={(entry) => {
-              onChange({ ...line, ingredientId: entry.id, name: entry.name, fresh: null })
+              onChange({ ...line, ingredientId: entry.id, name: entry.name, fresh: null, review: chosen ? line.review : null })
               setPicking(false)
             }}
             onNew={(name) => {
-              onChange({ ...line, ingredientId: null, name, fresh: line.fresh ?? NEW_PRODUCT })
+              onChange({ ...line, ingredientId: null, name, fresh: line.fresh ?? NEW_PRODUCT, review: chosen ? line.review : null })
               setPicking(false)
             }}
             onCancel={chosen ? () => setPicking(false) : undefined}
           />
         ) : (
-          <button type="button" className="edit-card__product" onClick={() => setPicking(true)}>
+          <button
+            type="button"
+            className="edit-card__product"
+            onClick={() => {
+              setOpened(true)
+              setPicking(true)
+            }}
+          >
             {line.name}
             {line.fresh && <span className="edit-card__badge">produs nou</span>}
           </button>
@@ -450,6 +500,14 @@ function IngredientCard(props: {
         onChange={(event) => onChange({ ...line, note: event.target.value })}
       />
       {line.originalText && <p className="hint">În sursă: {line.originalText}</p>}
+      {line.review && (
+        <p className="edit-card__review">
+          <span>De verificat: {line.review}</span>
+          <button type="button" onClick={() => onChange({ ...line, review: null })}>
+            Am verificat
+          </button>
+        </p>
+      )}
     </li>
   )
 }
@@ -457,6 +515,7 @@ function IngredientCard(props: {
 /** Finds a product in the catalog as it is typed, or offers to add what was typed. */
 function ProductPicker(props: {
   initial: string
+  focus: boolean
   onPick: (entry: CatalogEntry) => void
   onNew: (name: string) => void
   onCancel?: () => void
@@ -471,7 +530,7 @@ function ProductPicker(props: {
     <div className="picker">
       <input
         className="input"
-        autoFocus
+        autoFocus={props.focus}
         autoComplete="off"
         enterKeyHint="search"
         aria-label="Caută un produs"

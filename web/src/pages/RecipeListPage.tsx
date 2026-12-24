@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { ListToggle } from '../components/ListToggle'
 import { StatusScreen } from '../components/StatusScreen'
-import { foldForSearch, formatSince } from '../lib/format'
+import { countOf, foldForSearch, formatSince } from '../lib/format'
+import { useImports } from '../lib/imports'
 import { useRecipeUses } from '../lib/recipeHistory'
 import { RECIPE_ORDERS, readRecipeOrder, saveRecipeOrder, sortRecipes, type RecipeOrder } from '../lib/recipeOrder'
 import { useRecipes, type RecipeSummary } from '../lib/recipes'
@@ -13,6 +14,8 @@ export function RecipeListPage() {
   const { uses } = useRecipeUses()
   const [search, setSearch] = useState('')
   const [order, setOrder] = useState(readRecipeOrder)
+  // An import that was read and then forgotten would never become a recipe.
+  const toReview = (useImports().data ?? []).filter((row) => row.status === 'ready').length
 
   const visible = useMemo(() => {
     const needle = foldForSearch(search.trim())
@@ -50,10 +53,18 @@ export function RecipeListPage() {
           value={search}
           onChange={(event) => setSearch(event.target.value)}
         />
-        <Link to="/retete/noua" className="search-row__add" aria-label="Adaugă o rețetă">
+        <Link to="/retete/import" className="search-row__add" aria-label="Adaugă o rețetă">
           +
         </Link>
       </div>
+      {toReview > 0 && (
+        <Link to="/retete/import" className="notice">
+          {toReview === 1
+            ? 'O rețetă importată așteaptă să fie verificată'
+            : `${countOf(toReview, 'rețetă importată', 'rețete importate')} așteaptă să fie verificate`}{' '}
+          ›
+        </Link>
+      )}
       <label className="sort">
         <span className="sort__label">Ordonează după</span>
         <select value={order} onChange={(event) => chooseOrder(event.target.value as RecipeOrder)}>

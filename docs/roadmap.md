@@ -8,7 +8,7 @@ Where the project is, what comes next, and a dated history. The reasoning behind
 
 **Phase 2, the shopping list, is published.** It was tested on a computer against a local database. On the live site it has been checked only up to the sign-in screen, so the first real use on the phones is still a test: a tick on one phone showing on the other, and ticking with no signal. Still to come in this phase: the store's walking order, the scheduled export and the cutover.
 
-**Phase 3 has started.** The recipe editor is published: a recipe can be corrected or written in by hand. Importing from a link is not built yet and waits for the two API keys.
+**Phase 3 is published, and its main part is untested.** The recipe editor works: a recipe can be corrected or written in by hand. Importing from a link or a pasted text is deployed and published, but it has not read a real recipe yet. It was tried locally up to the call to Claude, which needs the key that only the hosted project holds, and only a signed-in member can call the hosted function. The first imports from the phones are the Phase 0 import spike.
 
 ## Owner setup
 
@@ -26,8 +26,8 @@ To put Phase 1 on the phones:
 
 For later phases:
 
-- [ ] Claude API key, with a monthly spend limit (recipe import)
-- [ ] YouTube Data API key (recipe import)
+- [x] Claude API key, with a monthly spend limit (recipe import). Stored as the function secret `ANTHROPIC_API_KEY`.
+- [x] YouTube Data API key (recipe import). Stored as the function secret `YOUTUBE_API_KEY`.
 - [ ] The Carrefour Brăila departments in walking order (shopping list)
 
 ## Phases
@@ -73,8 +73,8 @@ The new app is published under `/app/` on lilasi.eu while the legacy site stays 
 
 - [x] Edit an existing recipe, or write one in by hand, with what each save replaced kept (D16)
 - [x] The `imports` table
-- [ ] Import function: blog link, YouTube link, pasted text. Waits for the two API keys in "Owner setup", and starts with the Phase 0 import spike.
-- [ ] Review screen: the import's result opened in the editor, new catalog ingredients confirmed, publish
+- [x] Import function: blog link, YouTube link, pasted text (D17). Deployed. Whether it reads real recipes well is the Phase 0 import spike, still open.
+- [x] Paste page and review screen: the import's result opened in the editor, new catalog ingredients confirmed
 
 ### Phase 4 — Keeping track
 
@@ -108,4 +108,6 @@ Found while converting. The recipes were moved as they are; none of this was "fi
 - **2026-12-24** — Recipe history added (D15), on the owner's question of when a recipe was last chosen. It shows on the recipe page, under each title in the recipe list and on each shop in the history. Tried locally at phone width, including a list finished and undone.
 - **2026-12-24** — The recipe list can be ordered by name or by last use, in either direction, on the owner's request. Each phone remembers its choice. Tried locally at phone width: the four orders over the 27 recipes, together with the search, and the choice kept across pages and a reload.
 - **2026-12-24** — Recipe editor published (D16), with the `save_recipe` function, recipe revisions and the `imports` table pushed to the hosted project on the owner's go-ahead. Tried locally at phone width: changing a recipe, a new catalog product, a recipe written in by hand, the refusals, and what a save writes to the database. 125 database tests and 71 unit tests.
+- **2026-12-24** — Recipe import written (D17): the `import-recipe` function, the page where a link or text is pasted, and the review of what was read in the editor. Both API keys are stored as function secrets by the owner. Tried locally: the function's refusals (not signed in, not a member, unknown import), reading the two named blogs' pages, every failure message, and the whole app flow from pasting a link to a saved recipe, with the reading itself stood in for by hand because the Claude key exists only on the hosted project. 84 unit tests.
+- **2026-12-24** — Recipe import published: the function deployed to the hosted project and the pages pushed, on the owner's go-ahead. From outside, the deployed function refuses a call with no sign-in, with the site's key alone, and with a made-up sign-in, and answers the browser's preflight. No import has run on the hosted project.
 - **Before** — Static site with 27 recipes in `recipes.json`, added by a local script and a hand-pasted LLM prompt. See the git log.

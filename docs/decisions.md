@@ -148,6 +148,15 @@ Each entry records one choice, why it was made, and what was turned down. New en
 - **Not built:** A screen that shows or restores earlier versions. The data is kept so one can be added, and so a bad edit can be put right by hand until then.
 - **Turned down:** Saving from the app with one request per table, which can leave a recipe half changed. Changing lines in place, which keeps no trace of what they said.
 
+## D17 — An import is a row the app watches; the recipe takes the import's id
+
+- **Date:** 2026-12-24 · **Status:** Accepted 2026-12-24 (implementation choice, follows D4 and D5)
+- **Context:** Reading a recipe takes from a few seconds to over a minute. It is started on a phone, which may lock its screen or lose signal before the answer comes back.
+- **Decision:** The app saves what was pasted as an `imports` row first, then calls the function with the row's id. The function answers at once, keeps working, and writes the result or the reason it failed into the row. The app watches the row. When the reviewed import is saved, the recipe gets the import's own id.
+- **Why:** What was pasted is never lost, and neither is a finished reading nobody was looking at: it waits on the "add a recipe" page. A failed or interrupted import can be tried again from the same row. And because the recipe's id is the import's id, saving the same import twice changes one recipe and never adds a second.
+- **Also settled here:** The call asks for a fixed output shape, so the answer needs no parsing by hand. It turns on the API's own fallback, which retries on another Claude model if the first one declines a request for policy reasons. Video transcripts (D5) are not fetched at all in this first version; the import spike shows whether descriptions and linked recipes are enough.
+- **Turned down:** Waiting for the answer in the request, which ties the import to one open screen. Writing a draft straight into `recipes`, which would put unreviewed quantities one tap away from the shopping list.
+
 ---
 
 ## Still open

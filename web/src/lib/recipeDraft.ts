@@ -44,6 +44,8 @@ export interface RecipeDraft {
   sourceUrl: string
   sourceName: string
   videoUrl: string
+  /** The recipe's picture. Carried through an edit as it is: no screen changes it yet. */
+  imageUrl: string
   ingredients: (IngredientLine | Heading)[]
   steps: (StepItem | Heading)[]
 }
@@ -56,6 +58,7 @@ export interface EditableRecipe {
   source_url: string | null
   source_name: string | null
   video_url: string | null
+  image_url: string | null
   steps: { text: string; group: string | null }[]
   ingredients: {
     ingredient_id: string
@@ -85,6 +88,7 @@ export interface RecipePayload {
   source_url: string | null
   source_name: string | null
   video_url: string | null
+  image_url: string | null
   servings: number | null
   status?: 'draft' | 'published'
   steps: { text: string; group?: string }[]
@@ -122,6 +126,7 @@ export function emptyDraft(): RecipeDraft {
     sourceUrl: '',
     sourceName: '',
     videoUrl: '',
+    imageUrl: '',
     ingredients: [],
     steps: [],
   }
@@ -185,6 +190,7 @@ export function draftFromRecipe(recipe: EditableRecipe): RecipeDraft {
     sourceUrl: recipe.source_url ?? '',
     sourceName: recipe.source_name ?? '',
     videoUrl: recipe.video_url ?? '',
+    imageUrl: recipe.image_url ?? '',
     ingredients: withHeadings(
       recipe.ingredients,
       (line) => line.group_label,
@@ -217,6 +223,8 @@ export interface ImportedRecipe {
   source_url: string | null
   source_name: string | null
   video_url: string | null
+  /** The source's own picture of the dish. */
+  image_url?: string | null
   steps: { text: string; group: string | null }[]
   ingredients: {
     /** The catalog product the line was matched to, if any. */
@@ -247,6 +255,7 @@ export function draftFromImport(read: ImportedRecipe): RecipeDraft {
     sourceUrl: read.source_url ?? '',
     sourceName: read.source_name ?? '',
     videoUrl: read.video_url ?? '',
+    imageUrl: read.image_url ?? '',
     ingredients: withHeadings(
       read.ingredients ?? [],
       (line) => line.group_label,
@@ -356,6 +365,7 @@ export function payloadFromDraft(draft: RecipeDraft): DraftCheck {
       source_url: textOrNull(draft.sourceUrl),
       source_name: textOrNull(draft.sourceName),
       video_url: textOrNull(draft.videoUrl),
+      image_url: textOrNull(draft.imageUrl),
       servings: servingsText === '' ? null : Number(servingsText),
       steps,
       ingredients,

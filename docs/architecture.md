@@ -156,5 +156,5 @@ A recipe counts as used when it was on a list that got finished (D15). The two v
 |---|---|
 | Supabase free plan | 0 |
 | GitHub Pages and Actions | 0 |
-| Claude API | Roughly 10 to 30 US cents per imported recipe at Claude Opus 5.6 prices. An estimate, to be measured in the import spike. |
+| Claude API | About 6 US cents for the first real import, a blog page that carries recipe data: 8,462 tokens in and 1,457 out, at Claude Opus 5.6 list prices of 4 and 20 US dollars per million. Worked out from the token counts kept in `imports.usage`, not read from a bill. A video or a page without recipe data has not been measured. |
 | Domain | Already owned |

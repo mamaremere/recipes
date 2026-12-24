@@ -8,7 +8,7 @@ Where the project is, what comes next, and a dated history. The reasoning behind
 
 **Phase 2, the shopping list, is published.** It was tested on a computer against a local database. On the live site it has been checked only up to the sign-in screen, so the first real use on the phones is still a test: a tick on one phone showing on the other, and ticking with no signal. Still to come in this phase: the store's walking order, the scheduled export and the cutover.
 
-**Phase 3 is published, and its main part is untested.** The recipe editor works: a recipe can be corrected or written in by hand. Importing from a link or a pasted text is deployed and published, but it has not read a real recipe yet. It was tried locally up to the call to Claude, which needs the key that only the hosted project holds, and only a signed-in member can call the hosted function. The first imports from the phones are the Phase 0 import spike.
+**Phase 3 is published and has imported its first recipe.** The recipe editor works: a recipe can be corrected or written in by hand. Importing from a link or a pasted text is deployed, and the owner imported one blog recipe from the phone. A YouTube link, the other named blog and pasted text have not been tried on the hosted project, so the Phase 0 import spike stays open until they have.
 
 ## Owner setup
 
@@ -36,7 +36,7 @@ For later phases:
 
 - [x] Write down requirements, proposed architecture and decisions
 - [x] Owner answers the open questions; proposed decisions become accepted
-- [ ] **Spike: import from a server.** From a Supabase Edge Function, try the two named blogs and five of the existing YouTube recipes. Record what could be read, and what one import costs. Needs the hosted project and the two API keys.
+- [ ] **Spike: import from a server.** From a Supabase Edge Function, try the two named blogs and five of the existing YouTube recipes. Record what could be read, and what one import costs. Done so far: one downshiftology recipe, read in full for about 6 US cents (see the history). Still to try: natashaskitchen, the YouTube recipes, pasted text.
 - [ ] **Spike: sign-in on the phones.** Google sign-in inside the home-screen app on both iPhones, including staying signed in after a week. Needs Phase 1 deployed.
 
 ### Phase 1 — Foundation
@@ -110,4 +110,5 @@ Found while converting. The recipes were moved as they are; none of this was "fi
 - **2026-12-24** — Recipe editor published (D16), with the `save_recipe` function, recipe revisions and the `imports` table pushed to the hosted project on the owner's go-ahead. Tried locally at phone width: changing a recipe, a new catalog product, a recipe written in by hand, the refusals, and what a save writes to the database. 125 database tests and 71 unit tests.
 - **2026-12-24** — Recipe import written (D17): the `import-recipe` function, the page where a link or text is pasted, and the review of what was read in the editor. Both API keys are stored as function secrets by the owner. Tried locally: the function's refusals (not signed in, not a member, unknown import), reading the two named blogs' pages, every failure message, and the whole app flow from pasting a link to a saved recipe, with the reading itself stood in for by hand because the Claude key exists only on the hosted project. 84 unit tests.
 - **2026-12-24** — Recipe import published: the function deployed to the hosted project and the pages pushed, on the owner's go-ahead. From outside, the deployed function refuses a call with no sign-in, with the site's key alone, and with a made-up sign-in, and answers the browser's preflight. No import has run on the hosted project.
+- **2026-12-24** — First real import, by the owner from the phone: a downshiftology recipe with recipe data in the page. All 7 ingredients and 6 steps came through, ounces and cups were converted and the cup conversions were flagged for checking, 5 lines matched catalog products and 2 were proposed as new. It took 11 seconds and 8,462 + 1,457 tokens, about 6 US cents at list prices. Found by reading the result back: the source's picture was lost when the reviewed import was saved. Fixed in the editor, which now carries a recipe's picture through a save, and the picture was set on that one recipe in the hosted database on the owner's go-ahead.
 - **Before** — Static site with 27 recipes in `recipes.json`, added by a local script and a hand-pasted LLM prompt. See the git log.

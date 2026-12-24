@@ -23,6 +23,7 @@ const stored: EditableRecipe = {
   source_url: 'https://example.test/tocana',
   source_name: 'Un blog',
   video_url: null,
+  image_url: 'https://example.test/tocana.jpg',
   steps: [
     { text: 'Taie carnea.', group: null },
     { text: 'Amestecă sosul.', group: 'Pentru sos' },
@@ -200,6 +201,7 @@ const read: ImportedRecipe = {
   source_url: 'https://example.test/pot-pie',
   source_name: 'Un blog',
   video_url: null,
+  image_url: 'https://example.test/pot-pie.jpg',
   steps: [
     { text: 'Călește legumele.', group: 'Umplutură' },
     { text: 'Coace 30 de minute la 200°C.', group: null },
@@ -311,9 +313,24 @@ describe('draftFromImport', () => {
     })
     expect(check.payload.ingredients[3]).toMatchObject({ ingredient_id: 'piper', quantity: null, group_label: null })
     expect(JSON.stringify(check.payload)).not.toContain('review')
+    expect(check.payload.image_url).toBe('https://example.test/pot-pie.jpg')
     expect(check.payload.steps).toEqual([
       { text: 'Călește legumele.', group: 'Umplutură' },
       { text: 'Coace 30 de minute la 200°C.' },
     ])
+  })
+})
+
+describe('the recipe picture', () => {
+  it('survives an edit of a saved recipe, which has no field for it', () => {
+    const check = payloadFromDraft(draftFromRecipe(stored))
+    expect(check.ok && check.payload.image_url).toBe('https://example.test/tocana.jpg')
+  })
+
+  it('is empty for a recipe written in by hand, and for an older import that has none', () => {
+    const typed = payloadFromDraft({ ...emptyDraft(), title: 'Clătite' })
+    expect(typed.ok && typed.payload.image_url).toBeNull()
+    const { image_url: _none, ...older } = read
+    expect(draftFromImport(older).imageUrl).toBe('')
   })
 })

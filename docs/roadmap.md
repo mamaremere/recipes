@@ -4,7 +4,7 @@ Where the project is, what comes next, and a dated history. The reasoning behind
 
 ## Now
 
-**Phase 1 is built, and its data is on the hosted Supabase project. The app is not deployed.** The schema and the 27 legacy recipes are in the hosted database, which refuses everyone until Google sign-in is set up and the two accounts are added. Getting the app onto the phones waits on the owner's setup below. The two Phase 0 spikes are still open.
+**Phase 1 is built and the hosted side is configured. The app is not deployed, and Google sign-in has not been tried.** The schema and the 27 legacy recipes are in the hosted database. Google sign-in is switched on, email sign-in is off, and the two household accounts are on the allow-list. GitHub Pages now builds from the workflow, so the first push of `main` publishes the app under `/app/`. The two Phase 0 spikes are still open.
 
 ## Owner setup
 
@@ -14,10 +14,11 @@ To put Phase 1 on the phones:
 
 - [x] Sign the Supabase CLI in on this machine: `npx supabase login`
 - [x] Say which Supabase project is the one for this app, so the schema and the 27 recipes can be pushed to it
-- [ ] Create a Google OAuth client in Google Cloud Console. Its redirect address is `https://<project-ref>.supabase.co/auth/v1/callback`
-- [ ] In the Supabase dashboard, under Authentication: turn the Google provider on with that client, turn the Email provider off (it is on by default, with sign-ups open), and set the site URL to `https://www.lilasi.eu/app/`
-- [ ] Add the two allowed Google accounts to `members` in the dashboard's SQL editor: `insert into public.members (email) values ('first@…'), ('second@…');`
-- [ ] In the GitHub repo settings, add the Actions variables `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`, and set Pages → Source to "GitHub Actions"
+- [x] Create a Google OAuth client in Google Cloud Console. Its redirect address is `https://<project-ref>.supabase.co/auth/v1/callback`
+- [x] In the Supabase dashboard, under Authentication: turn the Google provider on with that client, turn the Email provider off (it is on by default, with sign-ups open), and set the site URL to `https://www.lilasi.eu/app/`. The redirect allow-list also holds `http://localhost:5173/**`, so the dev server can sign in against the hosted project.
+- [x] Add the two allowed Google accounts to `members` in the dashboard's SQL editor: `insert into public.members (email) values ('first@…'), ('second@…');`
+- [x] In the GitHub repo settings, add the Actions variables `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`
+- [x] In the GitHub repo settings, set Pages → Source to "GitHub Actions"
 
 For later phases:
 
@@ -44,7 +45,8 @@ The new app is published under `/app/` on lilasi.eu while the legacy site stays 
 - [x] The 27 legacy recipes converted, with an ingredient catalog of 145 products
 - [x] Workflow that checks every push and publishes the site
 - [x] Schema and recipes pushed to the hosted Supabase project
-- [ ] Google sign-in configured and tried
+- [x] Google sign-in configured
+- [ ] Google sign-in tried with both accounts
 - [ ] First deploy to `https://www.lilasi.eu/app/`
 - [ ] Home-screen icon
 - [ ] Owners review the catalog's judgement calls (top of `scripts/legacy/catalog.mjs`)
@@ -85,4 +87,5 @@ Found while converting. The recipes were moved as they are; none of this was "fi
 - **2026-12-24** — Owner accepted the architecture (D1 to D10): everything private, a dedicated Supabase project, shopping list before import, Gemini allowed as a YouTube fallback.
 - **2026-12-24** — Phase 1 built and verified locally: schema with 27 passing database tests, the app with 15 passing unit tests, and the legacy recipes converted (27 recipes, 223 steps, 436 ingredient lines, 145 catalog products). Not deployed.
 - **2026-12-24** — Schema and the 27 recipes pushed to the hosted Supabase project (empty until then). Checked from outside: every table, the view and `is_member()` refuse a visitor who is not signed in. No accounts exist yet and `members` is empty.
+- **2026-12-24** — Sign-in configured on the hosted project: Google provider on with the owner's OAuth client (in "Testing", two test users), email sign-in off, site URL and redirect addresses set, both accounts on the allow-list. Not yet tried with a real sign-in.
 - **Before** — Static site with 27 recipes in `recipes.json`, added by a local script and a hand-pasted LLM prompt. See the git log.

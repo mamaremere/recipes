@@ -125,6 +125,12 @@ Only ticks work with no signal. Adding, removing and finishing need a connection
 
 **Repeating is harmless.** The phone picks the id of a new batch and of a new trip, so a request that is sent again after a lost reply does not add a recipe or file a trip twice. A tick only ever says "this row is ticked" or "this row is not".
 
+## Cooking from a recipe
+
+On the recipe page every ingredient and every step can be ticked, and the whole row is the target. A ticked ingredient is crossed out. A ticked step turns grey and its number becomes a tick. "Debifează tot" above each list clears that list, and the toast that follows takes it back.
+
+The ticks never leave the phone (`web/src/lib/cookingTicks.ts`). They sit in the browser's storage, one entry per recipe, so they are still there after the screen locks or the app is reopened, and they stay until they are cleared. An ingredient tick is held by the id of its line and a step tick by the number of its step. A tick that no longer matches anything after the recipe was edited is dropped.
+
 ## Editing recipes
 
 "Editează" on a recipe page opens the editor. "+" next to the search on the recipe list opens the page where a link or a text is pasted, which also leads to the editor for a recipe written in by hand. The review of an import is the same editor, opened on what was read: lines with a note to check, products proposed for the catalog, and lines whose product was not recognised and has to be chosen before saving.

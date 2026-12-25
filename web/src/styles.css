@@ -641,6 +641,132 @@ img {
   font-weight: 700;
 }
 
+/* Ticking while cooking. The whole row is the target, as on the shopping list:
+   hands are busy, and often wet. */
+
+/* As tall as its button whether the button is there or not, so the first tick
+   does not push the rows down under the thumb. */
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: var(--tap);
+  margin-top: 18px;
+}
+
+.section-head h2 {
+  margin: 0;
+}
+
+/* A group title straight under the section title sits as close as it did
+   before the section title grew to the height of a button. */
+.section-head + div > h3 {
+  margin-top: 8px;
+}
+
+.section-head__action {
+  flex: none;
+  min-height: var(--tap);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.ingredients--tickable li {
+  padding: 0;
+}
+
+.ingredients__tick,
+.steps__tick {
+  display: flex;
+  flex: 1;
+  gap: 12px;
+  min-width: 0;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.ingredients__tick {
+  align-items: center;
+  min-height: var(--tap);
+  padding: 8px 0;
+}
+
+.ingredients__tick .ingredients__name {
+  flex: 1;
+  min-width: 0;
+}
+
+.ingredients__tick input:checked ~ .ingredients__name,
+.ingredients__tick input:checked ~ .ingredients__amount {
+  color: var(--muted);
+  font-weight: 400;
+  text-decoration: line-through;
+}
+
+.steps--tickable {
+  padding-left: 0;
+  list-style: none;
+}
+
+.steps--tickable li {
+  padding: 0;
+}
+
+.steps__tick {
+  align-items: flex-start;
+  padding: 11px 0;
+}
+
+.steps__number {
+  display: grid;
+  flex: none;
+  place-content: center;
+  width: 26px;
+  height: 26px;
+  border: 2px solid var(--muted);
+  border-radius: 50%;
+  color: var(--accent);
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.steps__text {
+  flex: 1;
+  min-width: 0;
+}
+
+/* A step that is done keeps its text readable, in case it has to be read again. */
+.steps__tick input:checked ~ .steps__text {
+  color: var(--muted);
+}
+
+.steps__tick input:checked + .steps__number {
+  border-color: var(--accent);
+  background: var(--accent);
+  font-size: 0;
+}
+
+.steps__tick input:checked + .steps__number::after {
+  width: 11px;
+  height: 6px;
+  border-bottom: 2.5px solid var(--on-accent);
+  border-left: 2.5px solid var(--on-accent);
+  transform: rotate(-45deg) translate(1px, -1px);
+  content: '';
+}
+
+.steps__tick input:focus-visible + .steps__number {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
 /* Shopping list ------------------------------------------------------------ */
 
 .add-item {
@@ -766,7 +892,9 @@ img {
   -webkit-tap-highlight-color: transparent;
 }
 
-.line__main input {
+/* The round tick box. The ingredients on a recipe page use the same one. */
+.line__main input,
+.ingredients__tick input {
   display: grid;
   flex: none;
   place-content: center;
@@ -779,12 +907,14 @@ img {
   appearance: none;
 }
 
-.line__main input:checked {
+.line__main input:checked,
+.ingredients__tick input:checked {
   border-color: var(--accent);
   background: var(--accent);
 }
 
-.line__main input:checked::after {
+.line__main input:checked::after,
+.ingredients__tick input:checked::after {
   width: 11px;
   height: 6px;
   border-bottom: 2.5px solid var(--on-accent);
@@ -793,7 +923,8 @@ img {
   content: '';
 }
 
-.line__main input:focus-visible {
+.line__main input:focus-visible,
+.ingredients__tick input:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }

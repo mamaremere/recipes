@@ -2,7 +2,7 @@
 
 What the app must do, written from the owners' side. How it is built is in [architecture.md](architecture.md).
 
-Lines marked **(assumed)** were not asked for and are not confirmed yet. Every other line was asked for or confirmed by the owner, most recently on 2026-12-24.
+Lines marked **(assumed)** were not asked for and are not confirmed yet. Every other line was asked for or confirmed by the owner, most recently on 2026-12-25.
 
 ## Who uses it
 
@@ -15,6 +15,8 @@ Two people in one household, almost always on their iPhones. Nobody else needs a
 - The source is kept: the link, and the name of the site or channel.
 - When the recipe has a video, the recipe page shows it.
 - The recipe list can be ordered by name or by when each recipe was last chosen, in either direction. Each phone remembers the order it was left on.
+- While cooking, each ingredient on the recipe page can be ticked as it is set out, and the ticks can be cleared. They stay on that phone and are not shared with the other one.
+- The steps can be ticked the same way as they are done.
 - Any recipe can be corrected by hand, and a recipe can be written in by hand. **(assumed)**
 - Correcting a recipe does not lose what it said before.
 
